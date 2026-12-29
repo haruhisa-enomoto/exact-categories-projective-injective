@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "project": "ResolvingPIC",
+  "vendored_packages": [
+    {
+      "name": "TauCeti",
+      "path": "vendor/TauCeti",
+      "repository": "https://github.com/TauCetiProject/TauCeti",
+      "rev": "f98bd9c3c208db35fc8f57a4d28b8c152fb83008",
+      "license": "Apache-2.0",
+      "module_count": 235,
+      "inventory": "vendor/TauCeti/upstream.json",
+      "status": "unmodified_verbatim_subset"
+    }
+  ],
+  "adapted_modules": [],
+  "original_modules": [
+    "ResolvingPIC.lean",
+    "Challenge.lean",
+    "Solution.lean",
+    "ResolvingPIC/Statement.lean",
+    "ResolvingPIC/MainTheorems.lean",
+    "ResolvingPIC/Bimodule/SplitAlgebra.lean",
+    "ResolvingPIC/Bimodule/BalancedTensor.lean",
+    "ResolvingPIC/Bimodule/ProjectiveTrace.lean",
+    "ResolvingPIC/Bimodule/CharacterSpace.lean",
+    "ResolvingPIC/Bimodule/StableTrace.lean",
+    "ResolvingPIC/Bimodule/WittLift.lean",
+    "ResolvingPIC/Bimodule/TensorPower.lean",
+    "ResolvingPIC/Bimodule/PoweredClosing.lean",
+    "ResolvingPIC/Bimodule/BaseChange.lean",
+    "ResolvingPIC/Bimodule/TraceTheorem.lean",
+    "ResolvingPIC/Modules/RadicalAndCover.lean",
+    "ResolvingPIC/Modules/DualityAndK0.lean",
+    "ResolvingPIC/Approximations/AppCategory.lean",
+    "ResolvingPIC/Approximations/RadicalCriteria.lean",
+    "ResolvingPIC/Approximations/RadicalLift.lean",
+    "ResolvingPIC/Approximations/ExactApproximation.lean",
+    "ResolvingPIC/Reduction/InjFunctors.lean",
+    "ResolvingPIC/Reduction/BimoduleReduction.lean",
+    "ResolvingPIC/Exact/MoritaEmbedding.lean",
+    "ResolvingPIC/Exact/Dualizing.lean",
+    "ResolvingPIC/Exact/MainResults.lean"
+  ]
+}

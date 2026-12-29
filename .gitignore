@@ -1,0 +1,7 @@
+/.lake/
+/vendor/TauCeti/.lake/
+/.build-audit/
+/_site/
+/__pycache__/
+*.olean
+*.ilean

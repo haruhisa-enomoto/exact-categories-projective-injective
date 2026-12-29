@@ -1,0 +1,169 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Grothendieck groups and projective–injective counting for exact categories with a projective generator"
+  description: >-
+    For researchers in representation theory and homological algebra.
+    Over any field k, let (C, E) be an essentially small, idempotent-complete,
+    Hom-finite k-linear exact category with a projective generator P whose
+    underlying additive category is a dualizing k-variety. Under the split
+    assumption that every indecomposable projective and every indecomposable
+    injective of E has split endomorphism ring (which holds unconditionally
+    over every algebraically closed field of arbitrary characteristic), E
+    admits an injective cogenerator I, the exact Grothendieck group K₀(C, E)
+    is free abelian of rank equal to the number of isomorphism classes of
+    indecomposable projectives, and the numbers of isomorphism classes of
+    indecomposable projectives and injectives are finite and equal. The
+    formalization also establishes the six equivalent characterizations of
+    dualizing k-varieties over every field, the all-characteristic split
+    Bimodule Trace Theorem for stably idempotent biprojective bimodules, the
+    projective–injective counting and Grothendieck group theorem for
+    contravariantly finite resolving subcategories of mod Λ, and the
+    Auslander–Smalø equality for functorially finite extension- and
+    summand-closed subcategories of mod Λ.
+  authors: ["Haruhisa Enomoto"]
+  responsible_maintainers: ["Haruhisa Enomoto"]
+  license: "Apache-2.0"
+
+classification:
+  arxiv: ["math.RT", "math.CT", "math.RA", "math.KT"]
+  msc2020: ["16G10", "18E10", "18G25", "19A49", "16E20"]
+
+sources:
+  - title: "Grothendieck groups and projective–injective counting for exact categories with a projective generator"
+    authors: ["Haruhisa Enomoto"]
+    type: "paper"
+    id: "git:9e061a583:paper/resolving-pic/main.tex"
+    license: "CC-BY-4.0"
+    relationship: "formalizes"
+    note: >-
+      Frozen draft manuscript from paper/resolving-pic/main.tex at commit
+      9e061a583 (SHA-256 a0371baed20726773277b6a516199d5b04587285b78b38796ec7811ec8af9f25).
+      The draft states Theorems A, B, C, 5.1, 5.14, 5.15, 5.16, 5.17, and 5.18
+      over algebraically closed fields of characteristic zero (noting the split
+      extension in Remark 5.19). By author direction, this formalization proves
+      the stronger all-characteristic split version over every field (hence
+      every algebraically closed field in arbitrary characteristic), following
+      Sections 2–4 of the draft and strengthening Section 5 via the powered
+      cyclic-repetition character formula. See docs/MANUSCRIPT.md and
+      docs/PAPER-CORRESPONDENCE.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "adapts"
+    note: >-
+      Uses 235 unmodified Lean modules from Tau Ceti at development commit
+      f98bd9c3c208db35fc8f57a4d28b8c152fb83008, vendored in vendor/TauCeti/
+      for exact categories, Krull–Schmidt decomposition, minimal morphisms,
+      approximations, Wakamatsu's lemma, Ext effacement, projective covers,
+      and semiperfect rings. See VENDORED.md and vendor/TauCeti/upstream.json.
+
+status:
+  scope: >-
+    Challenge.lean imports only Mathlib and states eight headline theorems:
+    Theorem A and Corollary B over every field under splitness
+    (mainExactSplit) and unconditionally over every algebraically closed field
+    of arbitrary characteristic (mainExactAlgClosed); the resolving subcategory
+    counting and Grothendieck group theorem (resolvingPICSplit and
+    resolvingPICAlgClosed); Theorem C / Auslander–Smalø equality
+    (auslanderSmaloSplit and auslanderSmaloAlgClosed); Theorem 2.4 on six
+    equivalent characterizations of dualizing k-varieties over every field
+    (dualizingCharacterizations); and Theorem 5.1 strengthened to arbitrary
+    characteristic over every split finite-dimensional algebra
+    (bimoduleTraceTheorem). Solution.lean proves all eight from ResolvingPIC
+    without importing Challenge.lean.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity"
+      tool_setup: >-
+        Local Lean 4.37.0-rc1 compiler, Lake comparator, con-ron (v4.37.0-rc2),
+        and NanoDa inside Bubblewrap sandboxes.
+      prompting_notes: >-
+        The author directed the formalization of the strong all-characteristic
+        split version (every field under splitness, hence every algebraically
+        closed field) following the draft paper's architecture in Sections 2–4
+        and the all-characteristic character formula in Section 5, with
+        Mathlib-only statements, standard axioms, and Palomar-ready packaging.
+  notes: >-
+    Written by AI coding agents under the author's direction on
+    29–30 December 2026.
+
+fidelity:
+  divergences: >-
+    1. All-characteristic split strengthening: the frozen draft states
+       Theorems A, B, C, 5.1, and 5.14–5.18 over algebraically closed fields of
+       characteristic zero (with Remark 5.19 noting the split case). Lean proves
+       both the split version over every field of arbitrary characteristic and
+       the unconditional algebraically closed version in arbitrary characteristic.
+       In positive characteristic p, Section 5 uses a truncated Witt-vector lift
+       (ZMod (p^e)), cyclic repetition of tensor powers, a powered closing
+       lemma, and Frobenius comparison to reduce integer trace equality to
+       matching mod p^e for all e ≥ 1.
+    2. Right modules: right Λ-modules (mod Λ) are realized in Mathlib as
+       finitely generated left Λᵐᵒᵖ-modules (FGModuleCat.{u} Λᵐᵒᵖ).
+    3. Theorem C (Auslander–Smalø equality) dual case: when ind ℐ(𝒞) is finite,
+       the Lean proof constructs an injective cogenerator I of 𝒞 and applies
+       mainExactSplit directly to the opposite exact category (𝒞ᵒᵖ, Eᵒᵖ, op I)
+       rather than transferring via vector-space duality to mod Λᵒᵖ.
+    4. Expository remarks and examples (Remarks 2.3, 5.3, 5.19; Examples 3.11,
+       3.12, 5.2) are not formalized as standalone theorems; Remark 5.19 is
+       incorporated directly into the split headline statements.
+
+review:
+  status: "unreviewed"
+  notes: >-
+    No independent human review of the Lean statements or proofs has been
+    recorded. No priority claim is made.
+
+alignment:
+  namespace: "ResolvingPIC"
+  statements:
+    - source: "Draft Theorem A (Theorem 5.15), Corollary B (Corollary 5.16), and Remark 5.19, strengthened to arbitrary characteristic under splitness"
+      lean: "ResolvingPIC.Challenge.mainExactSplit"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved in Solution.lean from ResolvingPIC.mainExactSplit."
+    - source: "Draft Theorem A (Theorem 5.15) and Corollary B (Corollary 5.16), strengthened to algebraically closed fields of arbitrary characteristic"
+      lean: "ResolvingPIC.Challenge.mainExactAlgClosed"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved in Solution.lean from ResolvingPIC.mainExactAlgClosed."
+    - source: "Draft Theorem 5.14, Corollary 5.18, and Remark 5.19, strengthened to arbitrary characteristic under splitness"
+      lean: "ResolvingPIC.Challenge.resolvingPICSplit"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved in Solution.lean from ResolvingPIC.resolvingPICSplit."
+    - source: "Draft Theorem 5.14 and Corollary 5.18, strengthened to algebraically closed fields of arbitrary characteristic"
+      lean: "ResolvingPIC.Challenge.resolvingPICAlgClosed"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved in Solution.lean from ResolvingPIC.resolvingPICAlgClosed."
+    - source: "Draft Theorem C (Theorem 5.17) and Remark 5.19, strengthened to arbitrary characteristic under splitness"
+      lean: "ResolvingPIC.Challenge.auslanderSmaloSplit"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved in Solution.lean from ResolvingPIC.auslanderSmaloSplit."
+    - source: "Draft Theorem C (Theorem 5.17), strengthened to algebraically closed fields of arbitrary characteristic"
+      lean: "ResolvingPIC.Challenge.auslanderSmaloAlgClosed"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved in Solution.lean from ResolvingPIC.auslanderSmaloAlgClosed."
+    - source: "Draft Theorem 2.4 (six equivalent characterizations of dualizing k-varieties over every field)"
+      lean: "ResolvingPIC.Challenge.dualizingCharacterizations"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved in Solution.lean from ResolvingPIC.dualizingCharacterizations."
+    - source: "Draft Theorem 5.1 (Bimodule Trace Theorem), strengthened to arbitrary characteristic over every split finite-dimensional algebra"
+      lean: "ResolvingPIC.Challenge.bimoduleTraceTheorem"
+      module: "Challenge"
+      status: "proved"
+      note: "Proved in Solution.lean from ResolvingPIC.bimoduleTraceTheorem."
+
+acknowledgements: "Lean, Mathlib, and the Tau Ceti Lean project."
