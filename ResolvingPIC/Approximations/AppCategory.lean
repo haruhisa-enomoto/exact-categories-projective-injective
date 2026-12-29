@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.HopkinsLevitzki
@@ -361,6 +362,67 @@ theorem appProp_containsZero (hRes : Statement.IsResolving 𝒳) :
       { r := 0, s := 0, f_r := by simp [Z], s_g := by simp [Z], id := by simp [Z] }
     exact hsp.shortExact
   exact ⟨Z, hZ, hZse, 𝒳.prop_of_isZero (isZero_zero _), (rightOrth 𝒳).prop_of_isZero (isZero_zero _)⟩
+
+/-- `appProp 𝒳` is closed under retracts in `ShortComplex (RightMod Λ)`. -/
+theorem appProp_isStableUnderRetracts (hRes : Statement.IsResolving 𝒳) :
+    (appProp 𝒳).IsStableUnderRetracts := by
+  have : 𝒳.IsARResolving := isARResolving_of_statement 𝒳 hRes
+  have : 𝒳.IsStableUnderRetracts := hRes.1.2.2.2
+  have : (rightOrth 𝒳).IsStableUnderRetracts := inferInstance
+  refine ⟨fun {S T} ret hT => ?_⟩
+  let hret1 : Retract S.X₁ T.X₁ :=
+    { i := ret.i.τ₁, r := ret.r.τ₁, retract := congrArg ShortComplex.Hom.τ₁ ret.retract }
+  let hret2 : Retract S.X₂ T.X₂ :=
+    { i := ret.i.τ₂, r := ret.r.τ₂, retract := congrArg ShortComplex.Hom.τ₂ ret.retract }
+  let hret3 : Retract S.X₃ T.X₃ :=
+    { i := ret.i.τ₃, r := ret.r.τ₃, retract := congrArg ShortComplex.Hom.τ₃ ret.retract }
+  refine ⟨?_, 𝒳.prop_of_retract hret2 hT.2.1, (rightOrth 𝒳).prop_of_retract hret1 hT.2.2⟩
+  have hTse := (shortExact_iff_fg T).mp hT.1
+  obtain ⟨hTinj, hTsurj, hTexact⟩ := hTse
+  rw [shortExact_iff_fg]
+  refine ⟨fun a b hab => ?_, fun c => ?_, fun b hb => ?_⟩
+  · have h1 : T.f.hom.hom (ret.i.τ₁.hom.hom a) = T.f.hom.hom (ret.i.τ₁.hom.hom b) := by
+      have c1 : T.f.hom.hom (ret.i.τ₁.hom.hom a) = ret.i.τ₂.hom.hom (S.f.hom.hom a) :=
+        congrArg (fun φ : S.X₁ ⟶ T.X₂ => φ.hom.hom a) ret.i.comm₁₂
+      have c2 : T.f.hom.hom (ret.i.τ₁.hom.hom b) = ret.i.τ₂.hom.hom (S.f.hom.hom b) :=
+        congrArg (fun φ : S.X₁ ⟶ T.X₂ => φ.hom.hom b) ret.i.comm₁₂
+      rw [c1, c2, hab]
+    have h2 := hTinj h1
+    have ha : ret.r.τ₁.hom.hom (ret.i.τ₁.hom.hom a) = a := by
+      simpa [hret1] using congrArg (fun φ : S.X₁ ⟶ S.X₁ => φ.hom.hom a) hret1.retract
+    have hb' : ret.r.τ₁.hom.hom (ret.i.τ₁.hom.hom b) = b := by
+      simpa [hret1] using congrArg (fun φ : S.X₁ ⟶ S.X₁ => φ.hom.hom b) hret1.retract
+    rw [← ha, ← hb', h2]
+  · obtain ⟨y, hy⟩ := hTsurj (ret.i.τ₃.hom.hom c)
+    refine ⟨ret.r.τ₂.hom.hom y, ?_⟩
+    have c1 : S.g.hom.hom (ret.r.τ₂.hom.hom y) = ret.r.τ₃.hom.hom (T.g.hom.hom y) :=
+      congrArg (fun φ : T.X₂ ⟶ S.X₃ => φ.hom.hom y) ret.r.comm₂₃
+    have hc : ret.r.τ₃.hom.hom (ret.i.τ₃.hom.hom c) = c := by
+      simpa [hret3] using congrArg (fun φ : S.X₃ ⟶ S.X₃ => φ.hom.hom c) hret3.retract
+    rw [c1, hy, hc]
+  · have hTg : T.g.hom.hom (ret.i.τ₂.hom.hom b) = 0 := by
+      have c1 : T.g.hom.hom (ret.i.τ₂.hom.hom b) = ret.i.τ₃.hom.hom (S.g.hom.hom b) :=
+        congrArg (fun φ : S.X₂ ⟶ T.X₃ => φ.hom.hom b) ret.i.comm₂₃
+      rw [c1, hb, map_zero]
+    obtain ⟨a, ha⟩ := hTexact (ret.i.τ₂.hom.hom b) hTg
+    refine ⟨ret.r.τ₁.hom.hom a, ?_⟩
+    have c1 : S.f.hom.hom (ret.r.τ₁.hom.hom a) = ret.r.τ₂.hom.hom (T.f.hom.hom a) :=
+      congrArg (fun φ : T.X₁ ⟶ S.X₂ => φ.hom.hom a) ret.r.comm₁₂
+    have hb' : ret.r.τ₂.hom.hom (ret.i.τ₂.hom.hom b) = b := by
+      simpa [hret2] using congrArg (fun φ : S.X₂ ⟶ S.X₂ => φ.hom.hom b) hret2.retract
+    rw [c1, ha, hb']
+
+/-- **Proposition 3.1**: `AppCat 𝒳` is idempotent-complete (`IsIdempotentComplete`). -/
+theorem appCat_isIdempotentComplete (hRes : Statement.IsResolving 𝒳) :
+    IsIdempotentComplete (AppCat 𝒳) := by
+  have hRet : (appProp 𝒳).IsStableUnderRetracts := appProp_isStableUnderRetracts 𝒳 hRes
+  refine ⟨fun X p hp => ?_⟩
+  have hpAmb : p.hom ≫ p.hom = p.hom := congrArg (fun φ : X ⟶ X => φ.hom) hp
+  obtain ⟨Y, i, e, hie, hei⟩ := IsIdempotentComplete.idempotents_split X.obj p.hom hpAmb
+  have hY : appProp 𝒳 Y := hRet.of_retract ⟨i, e, hie⟩ X.property
+  refine ⟨⟨Y, hY⟩, ObjectProperty.homMk i, ObjectProperty.homMk e, ?_, ?_⟩
+  · apply ObjectProperty.hom_ext; exact hie
+  · apply ObjectProperty.hom_ext; exact hei
 
 /-- The inherited Quillen exact structure on `AppCat 𝒳` (Bühler Lemma 10.20). -/
 noncomputable def appExactStructure (hRes : Statement.IsResolving 𝒳) :

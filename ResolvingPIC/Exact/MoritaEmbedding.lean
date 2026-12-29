@@ -2,12 +2,14 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.CategoryTheory.Abelian.DiagramLemmas.Four
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import ResolvingPIC.Modules.DualityAndK0
+public import ResolvingPIC.Modules.RadicalAndCover
 public import ResolvingPIC.Statement
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.CategoryTheory.Exact.Abelian
@@ -16,6 +18,7 @@ public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.Injective
 public import TauCeti.CategoryTheory.Exact.Opposite
 public import TauCeti.CategoryTheory.Exact.Projective
+public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
 
 /-!
 # Morita embedding, opposite exact structures, and inherited exact structures (Proposition 2.2)
@@ -2902,5 +2905,925 @@ theorem isSplitAlgebra_end_of_projective_splitEnd [IsIdempotentComplete C]
       exact ⟨c, hφ_bij.1 ((congrFun hcomm c).trans hc)⟩⟩
 
 end Morita
+
+/-! ### 6. All-degree `Ext` comparison and unsplit simple-count comparison (Proposition 2.2) -/
+
+section MoritaExtAndCounts
+
+variable {k : Type u} [Field k]
+variable {C : Type v} [Category.{u} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+variable [Linear k C] [∀ X Y : C, Module.Finite k (X ⟶ Y)]
+
+/-- A projective resolution of `X` in an exact category `(C, E)`: a sequence of conflations
+`0 → syz (n + 1) → proj n → syz n → 0` starting at `syz 0 = X` with every `proj n` projective. -/
+structure ExactProjResolution (E : Statement.ExactStructure C) (X : C) where
+  syz : ℕ → C
+  proj : ℕ → C
+  syz_zero : syz 0 = X
+  proj_isProjective : ∀ n, E.IsProjective (proj n)
+  infl : ∀ n, syz (n + 1) ⟶ proj n
+  defl : ∀ n, proj n ⟶ syz n
+  zero : ∀ n, infl n ≫ defl n = 0
+  conflation : ∀ n, E.Conflation (ShortComplex.mk (infl n) (defl n) (zero n))
+
+namespace ExactProjResolution
+
+variable {E : Statement.ExactStructure C} {X : C}
+
+/-- The `n`-th differential `d_n : proj (n + 1) ⟶ proj n` of an exact projective resolution. -/
+def d (r : ExactProjResolution E X) (n : ℕ) : r.proj (n + 1) ⟶ r.proj n :=
+  r.defl (n + 1) ≫ r.infl n
+
+theorem d_comp_d (r : ExactProjResolution E X) (n : ℕ) :
+    r.d (n + 1) ≫ r.d n = 0 := by
+  dsimp only [d]
+  rw [Category.assoc, ← Category.assoc (r.infl (n + 1)), r.zero (n + 1),
+    Limits.zero_comp, Limits.comp_zero]
+
+/-- Shift a projective resolution by one degree, yielding a projective resolution of `r.syz 1`. -/
+def shift (r : ExactProjResolution E X) : ExactProjResolution E (r.syz 1) where
+  syz n := r.syz (n + 1)
+  proj n := r.proj (n + 1)
+  syz_zero := rfl
+  proj_isProjective n := r.proj_isProjective (n + 1)
+  infl n := r.infl (n + 1)
+  defl n := r.defl (n + 1)
+  zero n := r.zero (n + 1)
+  conflation n := r.conflation (n + 1)
+
+/-- The `k`-linear cochain differential `Hom_C(proj n, Y) →ₗ[k] Hom_C(proj (n + 1), Y)`. -/
+def precompD (k : Type u) [Field k] [Linear k C] (r : ExactProjResolution E X) (Y : C) (n : ℕ) :
+    (r.proj n ⟶ Y) →ₗ[k] (r.proj (n + 1) ⟶ Y) where
+  toFun f := r.d n ≫ f
+  map_add' _ _ := Preadditive.comp_add _ _ _ _ _ _
+  map_smul' _ _ := Linear.comp_smul _ _ _ _ _ _
+
+omit [∀ X Y : C, Module.Finite k (X ⟶ Y)] in
+theorem precompD_comp_precompD (r : ExactProjResolution E X) (Y : C) (n : ℕ) :
+    (r.precompD k Y (n + 1)).comp (r.precompD k Y n) = 0 := by
+  apply LinearMap.ext; intro f
+  change r.d (n + 1) ≫ (r.d n ≫ f) = 0
+  rw [← Category.assoc, r.d_comp_d n, Limits.zero_comp]
+
+/-- The submodule of coboundaries inside the `(n + 1)`-cocycles `ker (precompD (n + 1))`. -/
+def coboundarySubmodule (k : Type u) [Field k] [Linear k C]
+    (r : ExactProjResolution E X) (Y : C) (n : ℕ) :
+    Submodule k (LinearMap.ker (r.precompD k Y (n + 1))) :=
+  LinearMap.range ((r.precompD k Y n).codRestrict (LinearMap.ker (r.precompD k Y (n + 1)))
+    (fun f => by
+      change r.d (n + 1) ≫ (r.d n ≫ f) = 0
+      rw [← Category.assoc, r.d_comp_d n, Limits.zero_comp]))
+
+/-- The `i`-th `Ext`-cohomology `H^i(Hom_C(P_•, Y))` computed from a projective resolution `r`
+in `(C, E)`. -/
+def extCohomology (k : Type u) [Field k] [Linear k C]
+    (r : ExactProjResolution E X) (Y : C) : ℕ → Type u
+  | 0 => LinearMap.ker (r.precompD k Y 0)
+  | n + 1 => LinearMap.ker (r.precompD k Y (n + 1)) ⧸ r.coboundarySubmodule k Y n
+
+instance extCohomologyAddCommGroup (r : ExactProjResolution E X) (Y : C) :
+    ∀ i : ℕ, AddCommGroup (r.extCohomology k Y i)
+  | 0 => inferInstanceAs (AddCommGroup (LinearMap.ker (r.precompD k Y 0)))
+  | n + 1 => inferInstanceAs (AddCommGroup
+      (LinearMap.ker (r.precompD k Y (n + 1)) ⧸ r.coboundarySubmodule k Y n))
+
+instance extCohomologyModule (r : ExactProjResolution E X) (Y : C) :
+    ∀ i : ℕ, Module k (r.extCohomology k Y i)
+  | 0 => inferInstanceAs (Module k (LinearMap.ker (r.precompD k Y 0)))
+  | n + 1 => inferInstanceAs (Module k
+      (LinearMap.ker (r.precompD k Y (n + 1)) ⧸ r.coboundarySubmodule k Y n))
+
+/-- The `(n + 1)`-st cohomology of `r.shift` is definitionally identical to the `(n + 2)`-nd
+cohomology of `r`. -/
+def shiftExtCohomologyEquiv (r : ExactProjResolution E X) (Y : C) (n : ℕ) :
+    r.extCohomology k Y (n + 2) ≃ₗ[k] r.shift.extCohomology k Y (n + 1) :=
+  LinearEquiv.refl k _
+
+/-- Helper: `ker (precompD n) ≃ₗ[k] (r.syz n ⟶ Y)` via precomposition with `r.defl n`. -/
+noncomputable def kerPrecompDEquiv (r : ExactProjResolution E X) (Y : C) (n : ℕ) :
+    LinearMap.ker (r.precompD k Y n) ≃ₗ[k] (r.syz n ⟶ Y) := by
+  have hpair := (exactStructureToTauCeti E).isKernelCokernelPair _ (r.conflation n)
+  have hpairNext := (exactStructureToTauCeti E).isKernelCokernelPair _ (r.conflation (n + 1))
+  have : Epi (r.defl n) := hpair.epi_g
+  have : Epi (r.defl (n + 1)) := hpairNext.epi_g
+  let toFun : (r.syz n ⟶ Y) →ₗ[k] LinearMap.ker (r.precompD k Y n) :=
+    { toFun := fun g => ⟨r.defl n ≫ g, by
+        change (r.defl (n + 1) ≫ r.infl n) ≫ (r.defl n ≫ g) = 0
+        rw [Category.assoc, ← Category.assoc (r.infl n), r.zero n, Limits.zero_comp, Limits.comp_zero]⟩
+      map_add' := fun g₁ g₂ => Subtype.ext (Preadditive.comp_add _ _ _ _ _ _)
+      map_smul' := fun c g => Subtype.ext (Linear.comp_smul _ _ _ _ _ _) }
+  have hBij : Function.Bijective toFun := by
+    refine ⟨fun g₁ g₂ h => (cancel_epi (r.defl n)).mp (congrArg Subtype.val h), fun ⟨f, hf⟩ => ?_⟩
+    have hif : r.infl n ≫ f = 0 := (cancel_epi (r.defl (n + 1))).mp (by
+      rw [Limits.comp_zero, ← Category.assoc]; exact hf)
+    exact ⟨hpair.desc f hif, Subtype.ext (hpair.g_desc f hif)⟩
+  exact (LinearEquiv.ofBijective toFun hBij).symm
+
+end ExactProjResolution
+
+/-- Every object `X : C` admits an `ExactProjResolution E X` when `E` has a projective generator
+`P`. -/
+theorem exists_exactProjResolution (E : Statement.ExactStructure C) {P : C}
+    (hGen : IsProjectiveGenerator E P) (X : C) :
+    Nonempty (ExactProjResolution E X) := by
+  have hstep : ∀ Z : C, ∃ (Q K : C) (i : K ⟶ Q) (p : Q ⟶ Z) (h : i ≫ p = 0),
+      E.IsProjective Q ∧ E.Conflation (ShortComplex.mk i p h) := fun Z => by
+    obtain ⟨Q, p, hQ, K, i, h, hConf⟩ := hGen.2 Z
+    exact ⟨Q, K, i, p, h, isProjective_of_inAdd E hGen.1 hQ, hConf⟩
+  choose Qstep Kstep istep pstep hstep0 hQproj hConf using hstep
+  let syz : ℕ → C := fun n => Nat.rec X (fun _ Z => Kstep Z) n
+  refine ⟨{
+    syz := syz
+    proj := fun n => Qstep (syz n)
+    syz_zero := rfl
+    proj_isProjective := fun n => hQproj (syz n)
+    infl := fun n => istep (syz n)
+    defl := fun n => pstep (syz n)
+    zero := fun n => hstep0 (syz n)
+    conflation := fun n => hConf (syz n) }⟩
+
+/-- **Proposition 2.2 (1), all-degree `Ext` comparison**: for any projective resolution `r` of `X`
+in `(C, E)` and every degree `i : ℕ`, the `i`-th `Ext`-cohomology `H^i(Hom_C(P_•, Y))` is
+`k`-linearly isomorphic to `Abelian.Ext ((moritaFunctor k P).obj X) ((moritaFunctor k P).obj Y) i`.
+In particular, `Ext_E^i(X, Y)` is independent of the choice of projective resolution and agrees
+with `Ext_Λ^i(ℙ X, ℙ Y)` in every degree `i ≥ 0`. -/
+theorem moritaFunctor_ext_equiv (E : Statement.ExactStructure C) {P : C}
+    (hGen : IsProjectiveGenerator E P) (X Y : C) (r : ExactProjResolution E X) (i : ℕ) :
+    have : Module.Finite k (End P) := module_finite_end_cat P
+    have : Module.Finite k (End P)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End P))
+    letI : IsNoetherianRing (End P)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End P)ᵐᵒᵖ
+    letI : HasExt.{u} (RightMod (End P)) := hasExt_of_enoughProjectives _
+    Nonempty (r.extCohomology k Y i ≃ₗ[k]
+      Abelian.Ext.{u} ((moritaFunctor k P).obj X) ((moritaFunctor k P).obj Y) i) := by
+  have : Module.Finite k (End P) := module_finite_end_cat P
+  have : Module.Finite k (End P)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End P))
+  let : IsNoetherianRing (End P)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End P)ᵐᵒᵖ
+  let : HasExt.{u} (RightMod (End P)) := hasExt_of_enoughProjectives _
+  let F := moritaFunctor k P
+  have hF_lin : ∀ {A B : C} (c : k) (f : A ⟶ B), F.map (c • f) = c • F.map f := by
+    intro A B c f
+    apply FGModuleCat.hom_ext; apply LinearMap.ext; intro u; apply MoritaHom.ext
+    change u.val ≫ (c • f) = (c • 𝟙 P) ≫ (u.val ≫ f)
+    rw [Linear.comp_smul, Linear.smul_comp, Category.id_comp]
+  have hHomEquiv : ∀ (A B : C), (A ⟶ B) ≃ₗ[k] (F.obj A ⟶ F.obj B) := fun A B =>
+    LinearEquiv.ofBijective
+      { toFun := fun f => F.map f
+        map_add' := fun _ _ => F.map_add
+        map_smul' := fun c f => hF_lin c f }
+      (moritaFunctor_map_bijective (k := k) E hGen A B)
+  have hFproj : ∀ Q : C, E.IsProjective Q → Projective (F.obj Q) := fun Q hQ => by
+    obtain ⟨Q₀, p₀, hQ₀, hDefl⟩ := hGen.2 Q
+    obtain ⟨s, hs⟩ := hQ hDefl (𝟙 Q)
+    obtain ⟨n, ⟨rQ₀⟩⟩ := hQ₀
+    have hInAddQ : InAdd P Q := ⟨n, ⟨{
+      i := s ≫ rQ₀.i, r := rQ₀.r ≫ p₀,
+      retract := by rw [Category.assoc, ← Category.assoc rQ₀.i, rQ₀.retract, Category.id_comp, hs] }⟩⟩
+    exact moritaFunctor_projective_of_inAdd (k := k) P hInAddQ
+  -- Induct on `i` uniformly over all `X` and `r : ExactProjResolution E X`.
+  induction i generalizing X with
+  | zero =>
+    have hSyz0 : r.syz 0 = X := r.syz_zero
+    let e0 : r.extCohomology k Y 0 ≃ₗ[k] (X ⟶ Y) :=
+      (r.kerPrecompDEquiv Y 0).trans
+        { toFun := fun g => eqToHom hSyz0.symm ≫ g
+          invFun := fun g => eqToHom hSyz0 ≫ g
+          left_inv := fun g => by dsimp only; rw [← Category.assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]
+          right_inv := fun g => by dsimp only; rw [← Category.assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]
+          map_add' := fun _ _ => Preadditive.comp_add _ _ _ _ _ _
+          map_smul' := fun _ _ => Linear.comp_smul _ _ _ _ _ _ }
+    let eMk0 : (F.obj X ⟶ F.obj Y) ≃ₗ[k] Abelian.Ext.{u} (F.obj X) (F.obj Y) 0 :=
+      LinearEquiv.ofBijective
+        { toFun := Abelian.Ext.mk₀
+          map_add' := fun _ _ => Abelian.Ext.mk₀_add _ _
+          map_smul' := fun _ _ => Abelian.Ext.mk₀_smul _ _ }
+        (Abelian.Ext.mk₀_bijective (F.obj X) (F.obj Y))
+    exact ⟨e0.trans ((hHomEquiv X Y).trans eMk0)⟩
+  | succ i ih =>
+    let S0 : ShortComplex C := ShortComplex.mk (r.infl 0) (r.defl 0) (r.zero 0)
+    have hFS0 : (S0.map F).ShortExact := moritaFunctor_exact (k := k) E hGen.1 S0 (r.conflation 0)
+    have : Projective (S0.map F).X₂ := hFproj (r.proj 0) (r.proj_isProjective 0)
+    have : Projective (F.obj (r.proj 0)) := hFproj (r.proj 0) (r.proj_isProjective 0)
+    have hSyz0 : r.syz 0 = X := r.syz_zero
+    let eX : F.obj (r.syz 0) ≅ F.obj X := eqToIso (congrArg F.obj hSyz0)
+    cases i with
+    | zero =>
+      -- Degree 1: `ker(precompD 1) ⧸ im(precompD 0) ≃ₗ[k] Ext¹(F(syz 0), F(Y)) ≃ₗ[k] Ext¹(F X, F Y)`.
+      let φ : LinearMap.ker (r.precompD k Y 1) →ₗ[k] Abelian.Ext.{u} (F.obj (r.syz 0)) (F.obj Y) 1 :=
+        { toFun := fun z =>
+            hFS0.extClass.comp (Abelian.Ext.mk₀ (F.map (r.kerPrecompDEquiv Y 1 z))) (add_zero 1)
+          map_add' := fun z₁ z₂ => by
+            rw [map_add, F.map_add, Abelian.Ext.mk₀_add, Abelian.Ext.comp_add]
+          map_smul' := fun c z => by
+            rw [RingHom.id_apply, map_smul, hF_lin, Abelian.Ext.mk₀_smul, Abelian.Ext.comp_smul] }
+      have hφ_surj : Function.Surjective φ := by
+        intro e
+        have hcomp0 : (Abelian.Ext.mk₀ (F.map (r.defl 0))).comp e (zero_add 1) = 0 :=
+          Abelian.Ext.eq_zero_of_projective _
+        obtain ⟨x, hx⟩ := Abelian.Ext.contravariant_sequence_exact₃ hFS0 (F.obj Y) e hcomp0
+          (n₀ := 0) (zero_add 1)
+        obtain ⟨gF, rfl⟩ := (Abelian.Ext.mk₀_bijective (F.obj (r.syz 1)) (F.obj Y)).surjective x
+        obtain ⟨g, hg⟩ := (moritaFunctor_map_bijective (k := k) E hGen (r.syz 1) Y).2 gF
+        dsimp only at hg
+        refine ⟨(r.kerPrecompDEquiv Y 1).symm g, ?_⟩
+        change hFS0.extClass.comp (Abelian.Ext.mk₀ (F.map (r.kerPrecompDEquiv Y 1
+          ((r.kerPrecompDEquiv Y 1).symm g)))) (add_zero 1) = e
+        rw [LinearEquiv.apply_symm_apply, hg]
+        exact hx
+      have hφ_ker : LinearMap.ker φ = r.coboundarySubmodule k Y 0 := by
+        ext ⟨f, hf⟩
+        rw [LinearMap.mem_ker]
+        constructor
+        · intro h0
+          change hFS0.extClass.comp (Abelian.Ext.mk₀ (F.map (r.kerPrecompDEquiv Y 1 ⟨f, hf⟩)))
+            (add_zero 1) = 0 at h0
+          obtain ⟨y, hy⟩ := Abelian.Ext.contravariant_sequence_exact₁ hFS0 (F.obj Y)
+            (Abelian.Ext.mk₀ (F.map (r.kerPrecompDEquiv Y 1 ⟨f, hf⟩))) (add_zero 1) h0
+          obtain ⟨hF, rfl⟩ := (Abelian.Ext.mk₀_bijective (F.obj (r.proj 0)) (F.obj Y)).surjective y
+          obtain ⟨h, hh⟩ := (moritaFunctor_map_bijective (k := k) E hGen (r.proj 0) Y).2 hF
+          dsimp only at hh
+          have hEqF : F.map (r.infl 0 ≫ h) = F.map (r.kerPrecompDEquiv Y 1 ⟨f, hf⟩) := by
+            apply (Abelian.Ext.mk₀_bijective _ _).injective
+            rw [F.map_comp, ← Abelian.Ext.mk₀_comp_mk₀, hh]
+            exact hy
+          have hEq : r.infl 0 ≫ h = r.kerPrecompDEquiv Y 1 ⟨f, hf⟩ :=
+            (moritaFunctor_map_bijective (k := k) E hGen _ _).1 hEqF
+          refine ⟨h, Subtype.ext ?_⟩
+          change r.d 0 ≫ h = f
+          dsimp only [ExactProjResolution.d]
+          rw [Category.assoc, hEq]
+          exact congrArg Subtype.val ((r.kerPrecompDEquiv Y 1).symm_apply_apply ⟨f, hf⟩)
+        · rintro ⟨h, hh⟩
+          have hfh : r.defl 1 ≫ (r.infl 0 ≫ h) = f := by
+            have := congrArg Subtype.val hh
+            change r.d 0 ≫ h = f at this
+            simpa only [ExactProjResolution.d, Category.assoc] using this
+          have hke : r.kerPrecompDEquiv Y 1 ⟨f, hf⟩ = r.infl 0 ≫ h := by
+            apply (r.kerPrecompDEquiv (k := k) Y 1).symm.injective
+            rw [LinearEquiv.symm_apply_apply]
+            exact Subtype.ext hfh.symm
+          change hFS0.extClass.comp (Abelian.Ext.mk₀ (F.map (r.kerPrecompDEquiv Y 1 ⟨f, hf⟩)))
+            (add_zero 1) = 0
+          rw [hke, F.map_comp, ← Abelian.Ext.mk₀_comp_mk₀,
+            ← Abelian.Ext.comp_assoc_of_second_deg_zero]
+          have h0 : hFS0.extClass.comp (Abelian.Ext.mk₀ (F.map (r.infl 0))) (add_zero 1) = 0 :=
+            hFS0.extClass_comp
+          rw [h0, Abelian.Ext.zero_comp]
+      let eQuot : (LinearMap.ker (r.precompD k Y 1) ⧸ r.coboundarySubmodule k Y 0) ≃ₗ[k]
+          Abelian.Ext.{u} (F.obj (r.syz 0)) (F.obj Y) 1 :=
+        (Submodule.quotEquivOfEq _ _ hφ_ker.symm).trans (φ.quotKerEquivOfSurjective hφ_surj)
+      let eCast : Abelian.Ext.{u} (F.obj (r.syz 0)) (F.obj Y) 1 ≃ₗ[k]
+          Abelian.Ext.{u} (F.obj X) (F.obj Y) 1 :=
+        { toFun := fun e => (Abelian.Ext.mk₀ eX.inv).comp e (zero_add 1)
+          invFun := fun e => (Abelian.Ext.mk₀ eX.hom).comp e (zero_add 1)
+          left_inv := fun e => by
+            dsimp only
+            rw [← Abelian.Ext.comp_assoc_of_first_deg_zero,
+              Abelian.Ext.mk₀_comp_mk₀, eX.hom_inv_id, Abelian.Ext.mk₀_id_comp]
+          right_inv := fun e => by
+            dsimp only
+            rw [← Abelian.Ext.comp_assoc_of_first_deg_zero,
+              Abelian.Ext.mk₀_comp_mk₀, eX.inv_hom_id, Abelian.Ext.mk₀_id_comp]
+          map_add' := fun _ _ => Abelian.Ext.comp_add _ _ _ _
+          map_smul' := fun _ _ => Abelian.Ext.comp_smul _ _ _ _ }
+      exact ⟨eQuot.trans eCast⟩
+    | succ n =>
+      -- Degree `n + 2`: shift `r` and use the connecting isomorphism `Ext^{n+1}(F(syz 1), FY) ≃ Ext^{n+2}(F(syz 0), FY)`.
+      obtain ⟨eIH⟩ := ih (r.syz 1) r.shift
+      let δ : Abelian.Ext.{u} (F.obj (r.syz 1)) (F.obj Y) (n + 1) →ₗ[k]
+          Abelian.Ext.{u} (F.obj (r.syz 0)) (F.obj Y) (n + 2) :=
+        { toFun := fun e => hFS0.extClass.comp e (by omega)
+          map_add' := fun _ _ => Abelian.Ext.comp_add _ _ _ _
+          map_smul' := fun _ _ => Abelian.Ext.comp_smul _ _ _ _ }
+      have hδ_bij : Function.Bijective δ := by
+        refine ⟨(injective_iff_map_eq_zero δ).mpr fun e he => ?_, fun e => ?_⟩
+        · obtain ⟨y, hy⟩ := Abelian.Ext.contravariant_sequence_exact₁ hFS0 (F.obj Y) e (by omega) he
+          rw [Abelian.Ext.eq_zero_of_projective y, Abelian.Ext.comp_zero] at hy
+          exact hy.symm
+        · have h0 : (Abelian.Ext.mk₀ (F.map (r.defl 0))).comp e (zero_add (n + 2)) = 0 :=
+            Abelian.Ext.eq_zero_of_projective _
+          exact Abelian.Ext.contravariant_sequence_exact₃ hFS0 (F.obj Y) e h0 (n₀ := n + 1) (by omega)
+      let eCast : Abelian.Ext.{u} (F.obj (r.syz 0)) (F.obj Y) (n + 2) ≃ₗ[k]
+          Abelian.Ext.{u} (F.obj X) (F.obj Y) (n + 2) :=
+        { toFun := fun e => (Abelian.Ext.mk₀ eX.inv).comp e (zero_add (n + 2))
+          invFun := fun e => (Abelian.Ext.mk₀ eX.hom).comp e (zero_add (n + 2))
+          left_inv := fun e => by
+            dsimp only
+            rw [← Abelian.Ext.comp_assoc_of_first_deg_zero,
+              Abelian.Ext.mk₀_comp_mk₀, eX.hom_inv_id, Abelian.Ext.mk₀_id_comp]
+          right_inv := fun e => by
+            dsimp only
+            rw [← Abelian.Ext.comp_assoc_of_first_deg_zero,
+              Abelian.Ext.mk₀_comp_mk₀, eX.inv_hom_id, Abelian.Ext.mk₀_id_comp]
+          map_add' := fun _ _ => Abelian.Ext.comp_add _ _ _ _
+          map_smul' := fun _ _ => Abelian.Ext.comp_smul _ _ _ _ }
+      exact ⟨(r.shiftExtCohomologyEquiv Y n).trans
+        (eIH.trans ((LinearEquiv.ofBijective δ hδ_bij).trans eCast))⟩
+
+/-- **Proposition 2.2 (1), Yoneda `Ext¹` comparison**: the Morita functor induces a `k`-linear
+isomorphism from Yoneda `Ext¹_E(X, Y)` to derived `Abelian.Ext (ℙ X) (ℙ Y) 1`. -/
+theorem moritaFunctor_ext1_equiv [IsIdempotentComplete C]
+    (E : Statement.ExactStructure C) {P : C} (hGen : IsProjectiveGenerator E P) (X Y : C) :
+    have : Module.Finite k (End P) := module_finite_end_cat P
+    have : Module.Finite k (End P)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End P))
+    letI : IsNoetherianRing (End P)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End P)ᵐᵒᵖ
+    letI : HasExt.{u} (RightMod (End P)) := hasExt_of_enoughProjectives _
+    Nonempty ((exactStructureToTauCeti E).Ext1 X Y ≃ₗ[k]
+      Abelian.Ext.{u} ((moritaFunctor k P).obj X) ((moritaFunctor k P).obj Y) 1) := by
+  have : Module.Finite k (End P) := module_finite_end_cat P
+  have : Module.Finite k (End P)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End P))
+  let : IsNoetherianRing (End P)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End P)ᵐᵒᵖ
+  let : HasExt.{u} (RightMod (End P)) := hasExt_of_enoughProjectives _
+  let F := moritaFunctor k P
+  have hMor := moritaImage_isResolving_and_reflects (k := k) E hGen
+  have hF_lin : F.Linear k :=
+    { map_smul := fun {A B} f c => by
+        apply FGModuleCat.hom_ext; apply LinearMap.ext; intro u; apply MoritaHom.ext
+        change u.val ≫ (c • f) = (c • 𝟙 P) ≫ (u.val ≫ f)
+        rw [Linear.comp_smul, Linear.smul_comp, Category.id_comp] }
+  let toExtFun : ∀ {A B : C}, (exactStructureToTauCeti E).Ext1 A B →
+      Abelian.Ext.{u} (F.obj A) (F.obj B) 1 := fun {A B} =>
+    TauCeti.ExactStructure.Ext1.lift
+      (fun e => (moritaFunctor_exact (k := k) E hGen.1 e.shortComplex e.conflation).extClass)
+      (fun e₁ e₂ h => by
+        obtain ⟨φ, h₁, h₂⟩ := (e₁.rel_def e₂).mp h
+        let ψ : e₁.shortComplex.map F ⟶ e₂.shortComplex.map F :=
+          ⟨𝟙 (F.obj B), F.map φ, 𝟙 (F.obj A),
+            by change 𝟙 (F.obj B) ≫ F.map e₂.f = F.map e₁.f ≫ F.map φ
+               rw [← F.map_comp, h₁, Category.id_comp],
+            by change F.map φ ≫ F.map e₂.g = F.map e₁.g ≫ 𝟙 (F.obj A)
+               rw [← F.map_comp, h₂, Category.comp_id]⟩
+        have hnat :=
+          (moritaFunctor_exact (k := k) E hGen.1 e₁.shortComplex e₁.conflation).extClass_naturality
+            (moritaFunctor_exact (k := k) E hGen.1 e₂.shortComplex e₂.conflation) ψ
+        dsimp only [ψ] at hnat
+        erw [Abelian.Ext.comp_mk₀_id, Abelian.Ext.mk₀_id_comp] at hnat
+        exact hnat)
+  have hPush : ∀ {Y' : C} (ξ : (exactStructureToTauCeti E).Ext1 X Y') (u : Y' ⟶ Y),
+      toExtFun (ξ.pushout u) =
+        (toExtFun ξ).comp (Abelian.Ext.mk₀ (F.map u)) (add_zero 1) := by
+    intro Y' ξ u
+    induction ξ using TauCeti.ExactStructure.Ext1.induction with
+    | h e =>
+      let ψ : e.shortComplex.map F ⟶ (e.pushout u).shortComplex.map F :=
+        ⟨F.map u, F.map (e.pushoutInl u), 𝟙 (F.obj X),
+          by change F.map u ≫ F.map (e.pushout u).f = F.map e.f ≫ F.map (e.pushoutInl u)
+             rw [← F.map_comp, ← F.map_comp, e.f_pushoutInl u],
+          by change F.map (e.pushoutInl u) ≫ F.map (e.pushout u).g = F.map e.g ≫ 𝟙 (F.obj X)
+             rw [← F.map_comp, Category.comp_id]; exact congrArg F.map (e.pushoutInl_pushout_g u)⟩
+      have hnat :=
+        (moritaFunctor_exact (k := k) E hGen.1 e.shortComplex e.conflation).extClass_naturality
+          (moritaFunctor_exact (k := k) E hGen.1 (e.pushout u).shortComplex (e.pushout u).conflation) ψ
+      dsimp only [ψ] at hnat
+      erw [Abelian.Ext.mk₀_id_comp] at hnat
+      dsimp only [toExtFun]
+      rw [TauCeti.ExactStructure.Ext1.pushout_mk, TauCeti.ExactStructure.Ext1.lift_mk,
+        TauCeti.ExactStructure.Ext1.lift_mk]
+      exact hnat.symm
+  let mapExt1Lin : (exactStructureToTauCeti E).Ext1 X Y →ₗ[k]
+      Abelian.Ext.{u} (F.obj X) (F.obj Y) 1 :=
+    { toFun := toExtFun
+      map_add' := fun ξ η => by
+        obtain ⟨θ, rfl, rfl⟩ :=
+          TauCeti.ExactStructure.Ext1.exists_pushout_fst_eq_and_pushout_snd_eq ξ η
+        rw [← TauCeti.ExactStructure.Ext1.pushout_add, hPush, hPush, hPush,
+          F.map_add, Abelian.Ext.mk₀_add, Abelian.Ext.comp_add]
+      map_smul' := fun c ξ => by
+        rw [RingHom.id_apply, TauCeti.ExactStructure.Ext1.smul_eq_pushout, hPush,
+          hF_lin.map_smul, F.map_id, Abelian.Ext.mk₀_smul, Abelian.Ext.comp_smul,
+          Abelian.Ext.comp_mk₀_id] }
+  have hBij : Function.Bijective mapExt1Lin := by
+    have hFF := fun A B => moritaFunctor_map_bijective (k := k) E hGen A B
+    refine ⟨fun ξ η hEq => ?_, fun α => ?_⟩
+    · induction ξ using TauCeti.ExactStructure.Ext1.induction with
+      | h e₁ =>
+        induction η using TauCeti.ExactStructure.Ext1.induction with
+        | h e₂ =>
+          have h1 : (moritaFunctor_exact (k := k) E hGen.1 e₁.shortComplex e₁.conflation).extClass =
+              (moritaFunctor_exact (k := k) E hGen.1 e₂.shortComplex e₂.conflation).extClass := by
+            simpa [mapExt1Lin, toExtFun] using hEq
+          obtain ⟨ψ, hψ₁, hψ₃⟩ :=
+            ((moritaFunctor_exact (k := k) E hGen.1 e₁.shortComplex e₁.conflation).exists_hom_iff_extClass_comp_eq
+              (moritaFunctor_exact (k := k) E hGen.1 e₂.shortComplex e₂.conflation)
+              (𝟙 (F.obj Y)) (𝟙 (F.obj X))).mpr (by
+                erw [Abelian.Ext.comp_mk₀_id, Abelian.Ext.mk₀_id_comp]; exact h1)
+          obtain ⟨φ, hφ⟩ := (hFF e₁.obj e₂.obj).2 ψ.τ₂
+          dsimp only at hφ
+          rw [TauCeti.ExactStructure.Ext1.mk_eq_mk_iff, e₁.rel_def e₂]
+          refine ⟨φ, (hFF Y e₂.obj).1 ?_, (hFF e₁.obj X).1 ?_⟩
+          · dsimp only
+            rw [F.map_comp, hφ]
+            have hc := ψ.comm₁₂
+            change ψ.τ₁ ≫ F.map e₂.f = F.map e₁.f ≫ ψ.τ₂ at hc
+            rw [hψ₁] at hc
+            erw [Category.id_comp] at hc
+            exact hc.symm
+          · dsimp only
+            rw [F.map_comp, hφ]
+            have hc := ψ.comm₂₃
+            change ψ.τ₂ ≫ F.map e₂.g = F.map e₁.g ≫ ψ.τ₃ at hc
+            rw [hψ₃] at hc
+            rw [Category.comp_id] at hc
+            exact hc
+    · obtain ⟨P_X⟩ := EnoughProjectives.presentation (F.obj X)
+      have : Nonempty (CategoryTheory.ProjectivePresentation (F.obj X)) := ⟨P_X⟩
+      obtain ⟨ξAb, hξAb⟩ := TauCeti.ExactStructure.Ext1.toExt_surjective (F.obj X) (F.obj Y) α
+      induction ξAb using TauCeti.ExactStructure.Ext1.induction with
+      | h eAb =>
+        have hSE : eAb.shortComplex.ShortExact :=
+          (TauCeti.ExactStructure.abelian_conflation _).mp eAb.conflation
+        have hMid : MoritaImage P eAb.obj :=
+          hMor.1.1.2.2.1.prop_X₂_of_shortExact hSE
+            (moritaFunctor_mem_moritaImage (k := k) P Y)
+            (moritaFunctor_mem_moritaImage (k := k) P X)
+        obtain ⟨M, ⟨eM⟩⟩ := (moritaImage_iff (k := k) P eAb.obj).mp hMid
+        obtain ⟨i, hi⟩ := (hFF Y M).2 (eAb.f ≫ eM.hom)
+        obtain ⟨p, hp⟩ := (hFF M X).2 (eM.inv ≫ eAb.g)
+        dsimp only at hi hp
+        have hip : i ≫ p = 0 := (hFF Y X).1 (by
+          dsimp only
+          rw [F.map_comp, F.map_zero, hi, hp, Category.assoc, Iso.hom_inv_id_assoc, eAb.zero])
+        have hConf : E.Conflation (ShortComplex.mk i p hip) := by
+          rw [hMor.2]
+          let eS : eAb.shortComplex ≅ (ShortComplex.mk i p hip).map F :=
+            ShortComplex.isoMk (Iso.refl _) eM (Iso.refl _)
+              (by change 𝟙 _ ≫ F.map i = eAb.f ≫ eM.hom; rw [hi, Category.id_comp])
+              (by change eM.hom ≫ F.map p = eAb.g ≫ 𝟙 _; rw [hp, Iso.hom_inv_id_assoc, Category.comp_id])
+          exact ShortComplex.shortExact_of_iso eS hSE
+        refine ⟨TauCeti.ExactStructure.Ext1.mk ⟨M, i, p, hip, hConf⟩, ?_⟩
+        rw [← hξAb, TauCeti.ExactStructure.Ext1.toExt_mk]
+        dsimp only [mapExt1Lin, toExtFun, LinearMap.coe_mk, AddHom.coe_mk]
+        rw [TauCeti.ExactStructure.Ext1.lift_mk]
+        let ψ : eAb.shortComplex ⟶ (ShortComplex.mk i p hip).map F :=
+          ⟨𝟙 (F.obj Y), eM.hom, 𝟙 (F.obj X),
+            by change 𝟙 _ ≫ F.map i = eAb.f ≫ eM.hom; rw [hi, Category.id_comp],
+            by change eM.hom ≫ F.map p = eAb.g ≫ 𝟙 _; rw [hp, Iso.hom_inv_id_assoc, Category.comp_id]⟩
+        have hnat := hSE.extClass_naturality
+          (moritaFunctor_exact (k := k) E hGen.1 (ShortComplex.mk i p hip) hConf) ψ
+        dsimp only [ψ] at hnat
+        erw [Abelian.Ext.comp_mk₀_id, Abelian.Ext.mk₀_id_comp] at hnat
+        exact hnat.symm
+  exact ⟨LinearEquiv.ofBijective mapExt1Lin hBij⟩
+
+/-- Isomorphism classes of simple right `Λ`-modules (over an arbitrary field `k`, without
+splitness). -/
+abbrev SimpleClasses (Λ : Type u) [Ring Λ] [IsNoetherianRing Λᵐᵒᵖ] : Type u :=
+  { c : IsoClass (RightMod Λ) // ∃ S : RightMod Λ, isoClassOf S = c ∧ Simple S }
+
+/-- **Proposition 2.2 (3), unsplit projective–simple bijection**: for any finite-dimensional
+`k`-algebra `Λ` (without assuming splitness), `Q ↦ topObj Q` and `S ↦ projCover S` induce a
+bijection `SubcatIndClasses (isRightProj Λ) ≃ SimpleClasses Λ`. -/
+noncomputable def indecProj_equiv_simpleClasses {Λ : Type u} [Ring Λ] [Algebra k Λ]
+    [Module.Finite k Λ] [IsNoetherianRing Λᵐᵒᵖ] :
+    SubcatIndClasses (isRightProj Λ) ≃ SimpleClasses Λ := by
+  have : IsArtinianRing Λᵐᵒᵖ := IsArtinianRing.of_finite k Λᵐᵒᵖ
+  -- Helper: `Simple M` iff `IsSimpleModule Λᵐᵒᵖ M.obj`.
+  have hSimple_iff : ∀ M : RightMod Λ, Simple M ↔ IsSimpleModule Λᵐᵒᵖ M.obj := fun M => by
+    constructor
+    · intro hM
+      have hNt : Nontrivial (Submodule Λᵐᵒᵖ M.obj) := ⟨⟨⊥, ⊤, fun hEq => by
+        have hZ : IsZero M := by
+          rw [IsZero.iff_id_eq_zero]; ext x
+          have hx : x ∈ (⊤ : Submodule Λᵐᵒᵖ M.obj) := trivial
+          rw [← hEq, Submodule.mem_bot] at hx; exact hx
+        exact Simple.not_isZero M hZ⟩⟩
+      have : IsSimpleOrder (Submodule Λᵐᵒᵖ M.obj) := IsSimpleOrder.mk (α := Submodule Λᵐᵒᵖ M.obj) fun N => by
+        have : Module.Finite Λᵐᵒᵖ N := finite_submodule N
+        let iN : FGModuleCat.of Λᵐᵒᵖ N ⟶ M := FGModuleCat.ofHom N.subtype
+        have : Mono iN := ConcreteCategory.mono_of_injective iN Subtype.val_injective
+        by_cases h0 : iN = 0
+        · left; ext x; constructor
+          · intro hx
+            exact congrArg (fun φ : FGModuleCat.of Λᵐᵒᵖ N ⟶ M => φ.hom.hom ⟨x, hx⟩) h0
+          · intro hx; rw [(Submodule.mem_bot Λᵐᵒᵖ).mp hx]; exact N.zero_mem
+        · right
+          have : IsIso iN := (hM.mono_isIso_iff_nonzero iN).mpr h0
+          have hsurj : Function.Surjective iN.hom.hom := surjective_of_epi_fg iN
+          ext x; constructor
+          · intro _; trivial
+          · intro _; obtain ⟨⟨y, hy⟩, hyx⟩ := hsurj x; exact hyx ▸ hy
+      exact ⟨⟩
+    · intro hM
+      refine ⟨fun {Z} f _ => ⟨fun hf_iso hf0 => ?_, fun hf0 => ?_⟩⟩
+      · have hZ : IsZero Z := by
+          rw [IsZero.iff_id_eq_zero]
+          apply (cancel_mono f).mp; rw [hf0, Limits.comp_zero, Limits.zero_comp]
+        have hM0 : IsZero M := hZ.of_iso (asIso f).symm
+        have hbot : (⊥ : Submodule Λᵐᵒᵖ M.obj) = ⊤ := by
+          ext x; constructor
+          · intro _; trivial
+          · intro _
+            exact congrArg (fun φ : M ⟶ M => φ.hom.hom x) (hM0.eq_of_src (𝟙 M) 0)
+        exact bot_ne_top hbot
+      · rcases eq_bot_or_eq_top (LinearMap.range f.hom.hom) with hbot | htop
+        · exfalso; apply hf0; ext z
+          have hz : f.hom.hom z ∈ LinearMap.range f.hom.hom := ⟨z, rfl⟩
+          rw [hbot, Submodule.mem_bot] at hz; exact hz
+        · have : Epi f := ConcreteCategory.epi_of_surjective f (LinearMap.range_eq_top.mp htop)
+          exact isIso_of_mono_of_epi f
+  -- Map `c : SubcatIndClasses (isRightProj Λ)` to `isoClassOf (topObj Q)` where `Q` represents `c`.
+  have hTopSimple : ∀ (Q : RightMod Λ), isRightProj Λ Q → Statement.IsIndecomposable Q →
+      Simple (topObj Q) := fun Q hQ hInd => by
+    have : Projective Q := hQ
+    have hInd' : CategoryTheory.Indecomposable Q := (isIndecomposable_iff_indecomposable Q).mp hInd
+    exact (hSimple_iff (topObj Q)).mpr (isSimpleModule_top_of_indecProj hInd')
+  let toFun : SubcatIndClasses (isRightProj Λ) → SimpleClasses Λ := fun c =>
+    let Q := c.2.choose
+    ⟨isoClassOf (topObj Q), ⟨topObj Q, rfl, hTopSimple Q c.2.choose_spec.2.1 c.2.choose_spec.2.2⟩⟩
+  have htoFun_mk : ∀ (Q : RightMod Λ) (hQ : isRightProj Λ Q) (hInd : Statement.IsIndecomposable Q),
+      (toFun ⟨isoClassOf Q, ⟨Q, rfl, hQ, hInd⟩⟩).1 = isoClassOf (topObj Q) := by
+    intro Q hQ hInd
+    let c : SubcatIndClasses (isRightProj Λ) := ⟨isoClassOf Q, ⟨Q, rfl, hQ, hInd⟩⟩
+    obtain ⟨eQ⟩ := isoClassOf_eq_iff.mp c.2.choose_spec.1.symm
+    exact isoClassOf_eq_iff.mpr ⟨{
+      hom := topMap eQ.hom, inv := topMap eQ.inv,
+      hom_inv_id := (cancel_epi (topProj c.2.choose)).mp (by
+        rw [← Category.assoc, topProj_comp_topMap, Category.assoc, topProj_comp_topMap,
+          ← Category.assoc, eQ.hom_inv_id, Category.id_comp, Category.comp_id]),
+      inv_hom_id := (cancel_epi (topProj Q)).mp (by
+        rw [← Category.assoc, topProj_comp_topMap, Category.assoc, topProj_comp_topMap,
+          ← Category.assoc, eQ.inv_hom_id, Category.id_comp, Category.comp_id]) }⟩
+  -- Inverse: map simple `S` to its projective cover `P_S` (which is indecomposable projective!).
+  have hCoverInd : ∀ (S : RightMod Λ), Simple S →
+      ∃ (Q : RightMod Λ) (p : Q ⟶ S),
+        isRightProj Λ Q ∧ Statement.IsIndecomposable Q ∧ Epi p ∧
+        LinearMap.ker p.hom.hom ≤ moduleRad Q ∧ IsIso (topMap p) := by
+    intro S hS
+    obtain ⟨Q, p, hQproj, hpepi, hker, htopIso⟩ := exists_projectiveCover_fg S
+    have htopQ_iso : topObj Q ≅ S := by
+      have hradS : moduleRad S = ⊥ := by
+        have hSsimp : IsSimpleModule Λᵐᵒᵖ S.obj := (hSimple_iff S).mp hS
+        rcases eq_bot_or_eq_top (moduleRad S) with hbot | htop
+        · exact hbot
+        · exfalso
+          exact (moduleRad_lt_top (hM := Simple.not_isZero S)).ne htop
+      let eS : S ≅ topObj S :=
+        { hom := topProj S
+          inv := FGModuleCat.ofHom (Submodule.liftQ (moduleRad S) LinearMap.id
+            (by rw [hradS]; exact bot_le))
+          hom_inv_id := by ext x; rfl
+          inv_hom_id := (cancel_epi (topProj S)).mp (by ext x; rfl) }
+      exact asIso (topMap p) ≪≫ eS.symm
+    have hQind : Statement.IsIndecomposable Q := by
+      refine ⟨fun hQ0 => Simple.not_isZero S (IsZero.of_iso ?_ htopQ_iso.symm), fun A B ⟨eAB⟩ => ?_⟩
+      · rw [IsZero.iff_id_eq_zero]
+        apply (cancel_epi (topProj Q)).mp
+        rw [Limits.comp_zero, Category.comp_id, ← Category.id_comp (topProj Q),
+          hQ0.eq_of_src (𝟙 Q) 0, Limits.zero_comp]
+      · -- `topObj Q ≅ topObj A ⊞ topObj B`; since `topObj Q ≅ S` is simple, one of `topObj A, topObj B` is zero!
+        let eTop : topObj Q ≅ topObj A ⊞ topObj B :=
+          { hom := biprod.lift (topMap (eAB.hom ≫ biprod.fst)) (topMap (eAB.hom ≫ biprod.snd))
+            inv := biprod.desc (topMap (biprod.inl ≫ eAB.inv)) (topMap (biprod.inr ≫ eAB.inv))
+            hom_inv_id := (cancel_epi (topProj Q)).mp (by
+              rw [Category.comp_id, biprod.lift_desc, Preadditive.comp_add,
+                ← Category.assoc, ← Category.assoc,
+                topProj_comp_topMap, Category.assoc (eAB.hom ≫ biprod.fst), topProj_comp_topMap,
+                topProj_comp_topMap, Category.assoc (eAB.hom ≫ biprod.snd), topProj_comp_topMap]
+              have htot : (eAB.hom ≫ biprod.fst) ≫ (biprod.inl ≫ eAB.inv) +
+                  (eAB.hom ≫ biprod.snd) ≫ (biprod.inr ≫ eAB.inv) = 𝟙 Q := by
+                calc (eAB.hom ≫ biprod.fst) ≫ (biprod.inl ≫ eAB.inv) +
+                      (eAB.hom ≫ biprod.snd) ≫ (biprod.inr ≫ eAB.inv)
+                    = eAB.hom ≫ (biprod.fst ≫ biprod.inl + biprod.snd ≫ biprod.inr) ≫ eAB.inv := by
+                        simp only [Preadditive.comp_add, Preadditive.add_comp, Category.assoc]
+                  _ = 𝟙 Q := by rw [biprod.total, Category.id_comp, eAB.hom_inv_id]
+              calc (eAB.hom ≫ biprod.fst) ≫ (biprod.inl ≫ eAB.inv) ≫ topProj Q +
+                    (eAB.hom ≫ biprod.snd) ≫ (biprod.inr ≫ eAB.inv) ≫ topProj Q
+                  = ((eAB.hom ≫ biprod.fst) ≫ (biprod.inl ≫ eAB.inv) +
+                      (eAB.hom ≫ biprod.snd) ≫ (biprod.inr ≫ eAB.inv)) ≫ topProj Q := by
+                        simp only [Preadditive.add_comp, Category.assoc]
+                _ = topProj Q := by rw [htot, Category.id_comp])
+            inv_hom_id := by
+              apply biprod.hom_ext'
+              · rw [biprod.inl_desc_assoc]; apply biprod.hom_ext
+                · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inl_fst]
+                  apply (cancel_epi (topProj A)).mp
+                  rw [Category.comp_id, ← Category.assoc, topProj_comp_topMap, Category.assoc,
+                    topProj_comp_topMap, ← Category.assoc, Category.assoc biprod.inl,
+                    eAB.inv_hom_id_assoc, biprod.inl_fst, Category.id_comp]
+                · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inl_snd]
+                  apply (cancel_epi (topProj A)).mp
+                  rw [Limits.comp_zero, ← Category.assoc, topProj_comp_topMap, Category.assoc,
+                    topProj_comp_topMap, ← Category.assoc, Category.assoc biprod.inl,
+                    eAB.inv_hom_id_assoc, biprod.inl_snd, Limits.zero_comp]
+              · rw [biprod.inr_desc_assoc]; apply biprod.hom_ext
+                · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inr_fst]
+                  apply (cancel_epi (topProj B)).mp
+                  rw [Limits.comp_zero, ← Category.assoc, topProj_comp_topMap, Category.assoc,
+                    topProj_comp_topMap, ← Category.assoc, Category.assoc biprod.inr,
+                    eAB.inv_hom_id_assoc, biprod.inr_fst, Limits.zero_comp]
+                · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inr_snd]
+                  apply (cancel_epi (topProj B)).mp
+                  rw [Category.comp_id, ← Category.assoc, topProj_comp_topMap, Category.assoc,
+                    topProj_comp_topMap, ← Category.assoc, Category.assoc biprod.inr,
+                    eAB.inv_hom_id_assoc, biprod.inr_snd, Category.id_comp] }
+        have hIndS : CategoryTheory.Indecomposable (topObj Q) := by
+          refine ⟨fun h0 => Simple.not_isZero S (h0.of_iso htopQ_iso.symm), fun U V eUV => ?_⟩
+          have hTopS : Simple (topObj Q) := Simple.of_iso htopQ_iso
+          let ιU : U ⟶ topObj Q := biprod.inl ≫ eUV.inv
+          have : Mono ιU := mono_comp _ _
+          by_cases hιU : ιU = 0
+          · left
+            have : IsZero U := by
+              rw [IsZero.iff_id_eq_zero]; apply (cancel_mono ιU).mp
+              rw [hιU, Limits.comp_zero, Limits.zero_comp]
+            exact this
+          · right
+            have : IsIso ιU := (hTopS.mono_isIso_iff_nonzero ιU).mpr hιU
+            have hEpiInl : Epi (biprod.inl : U ⟶ U ⊞ V) := by
+              have : Epi (biprod.inl ≫ eUV.inv) := inferInstanceAs (Epi ιU)
+              exact ⟨fun {W} g₁ g₂ hg => (cancel_mono (𝟙 W)).mp (by
+                rw [Category.comp_id, Category.comp_id]
+                have h1 : (biprod.inl ≫ eUV.inv) ≫ (eUV.hom ≫ g₁) =
+                    (biprod.inl ≫ eUV.inv) ≫ (eUV.hom ≫ g₂) := by
+                  simp only [Category.assoc, Iso.inv_hom_id_assoc, hg]
+                have h2 := (cancel_epi (biprod.inl ≫ eUV.inv)).mp h1
+                have h3 := congrArg (eUV.inv ≫ ·) h2
+                simpa only [← Category.assoc, Iso.inv_hom_id, Category.id_comp] using h3)⟩
+            have hsnd0 : (biprod.snd : U ⊞ V ⟶ V) = 0 :=
+              (cancel_epi (biprod.inl : U ⟶ U ⊞ V)).mp (by rw [biprod.inl_snd, Limits.comp_zero])
+            rw [IsZero.iff_id_eq_zero, ← biprod.inr_snd, hsnd0, Limits.comp_zero]
+        rcases hIndS.2 (topObj A) (topObj B) eTop with hA0 | hB0
+        · left
+          by_contra hAne
+          have hlt := moduleRad_lt_top (hM := hAne)
+          apply hlt.ne; rw [eq_top_iff]; intro x _
+          have hx0 : (Submodule.Quotient.mk x : (topObj A).obj) = 0 :=
+            congrArg (fun φ : topObj A ⟶ topObj A => φ.hom.hom (Submodule.Quotient.mk x))
+              (hA0.eq_of_src (𝟙 _) 0)
+          exact (Submodule.Quotient.mk_eq_zero (moduleRad A)).mp hx0
+        · right
+          by_contra hBne
+          have hlt := moduleRad_lt_top (hM := hBne)
+          apply hlt.ne; rw [eq_top_iff]; intro x _
+          have hx0 : (Submodule.Quotient.mk x : (topObj B).obj) = 0 :=
+            congrArg (fun φ : topObj B ⟶ topObj B => φ.hom.hom (Submodule.Quotient.mk x))
+              (hB0.eq_of_src (𝟙 _) 0)
+          exact (Submodule.Quotient.mk_eq_zero (moduleRad B)).mp hx0
+    exact ⟨Q, p, hQproj, hQind, hpepi, hker, htopIso⟩
+  let invFun : SimpleClasses Λ → SubcatIndClasses (isRightProj Λ) := fun c =>
+    let S := c.2.choose
+    let hCov := hCoverInd S c.2.choose_spec.2
+    ⟨isoClassOf hCov.choose, ⟨hCov.choose, rfl, hCov.choose_spec.choose_spec.1,
+      hCov.choose_spec.choose_spec.2.1⟩⟩
+  -- Helper: two indecomposable projectives with isomorphic tops are isomorphic!
+  have hProj_iso_of_top_iso : ∀ {Q₁ Q₂ : RightMod Λ},
+      isRightProj Λ Q₁ → Statement.IsIndecomposable Q₁ →
+      isRightProj Λ Q₂ → Statement.IsIndecomposable Q₂ →
+      Nonempty (topObj Q₁ ≅ topObj Q₂) → Nonempty (Q₁ ≅ Q₂) := by
+    intro Q₁ Q₂ hQ₁ hInd₁ hQ₂ hInd₂ ⟨eT⟩
+    have : Projective Q₁ := hQ₁
+    have : Projective Q₂ := hQ₂
+    have hInd₁' : CategoryTheory.Indecomposable Q₁ := (isIndecomposable_iff_indecomposable Q₁).mp hInd₁
+    have hInd₂' : CategoryTheory.Indecomposable Q₂ := (isIndecomposable_iff_indecomposable Q₂).mp hInd₂
+    let f : Q₁ ⟶ Q₂ := Projective.factorThru (topProj Q₁ ≫ eT.hom) (topProj Q₂)
+    have hf : f ≫ topProj Q₂ = topProj Q₁ ≫ eT.hom := Projective.factorThru_comp _ _
+    have hnot : ¬ LinearMap.range f.hom.hom ≤ moduleRad Q₂ := by
+      intro hle
+      have h0 : f ≫ topProj Q₂ = 0 := by
+        ext x
+        exact (Submodule.Quotient.mk_eq_zero (moduleRad Q₂)).mpr (hle ⟨x, rfl⟩)
+      rw [hf] at h0
+      have htop0 : topProj Q₁ = 0 := (cancel_mono eT.hom).mp (by rw [h0, Limits.zero_comp])
+      have hZ : IsZero (topObj Q₁) := by
+        rw [IsZero.iff_id_eq_zero]; apply (cancel_epi (topProj Q₁)).mp
+        rw [htop0, Limits.zero_comp, Limits.comp_zero]
+      have : Simple (topObj Q₁) := hTopSimple Q₁ hQ₁ hInd₁
+      exact Simple.not_isZero (topObj Q₁) hZ
+    rcases range_le_rad_or_isSplitEpi_of_indecProj hInd₂' f with hle | ⟨s, hs⟩
+    · exact absurd hle hnot
+    · -- `f` is split epi, so `Q₁ ≅ Q₂ ⊞ ker f`, hence `ker f = 0` since `Q₁` is indecomposable!
+      have : Epi f := ⟨fun {W} g₁ g₂ hg => by
+        have := congrArg (s ≫ ·) hg
+        simpa only [← Category.assoc, hs, Category.id_comp] using this⟩
+      have hKS := TauCeti.kernelSequence_shortExact f
+      let sp := ShortComplex.Splitting.ofExactOfSection _ hKS.exact s hs hKS.mono_f
+      let r0 : Q₁ ⟶ kernel f := sp.r
+      let eBip : Q₁ ≅ kernel f ⊞ Q₂ :=
+        { hom := biprod.lift r0 f
+          inv := biprod.desc (kernel.ι f) s
+          hom_inv_id := by
+            rw [biprod.lift_desc]
+            exact sp.id
+          inv_hom_id := by
+            apply biprod.hom_ext'
+            · rw [biprod.inl_desc_assoc]; apply biprod.hom_ext
+              · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inl_fst]; exact sp.f_r
+              · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inl_snd]; exact kernel.condition f
+            · rw [biprod.inr_desc_assoc]; apply biprod.hom_ext
+              · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inr_fst]; exact sp.s_r
+              · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inr_snd]; exact sp.s_g }
+      rcases hInd₁.2 (kernel f) Q₂ ⟨eBip⟩ with hK0 | hQ₂0
+      · have : Mono f := ⟨fun {W} g₁ g₂ hg => by
+          have hsub : (g₁ - g₂) ≫ f = 0 := by rw [Preadditive.sub_comp, hg, sub_self]
+          have hlift := kernel.lift_ι f (g₁ - g₂) hsub
+          rw [hK0.eq_of_src (kernel.ι f) 0, Limits.comp_zero] at hlift
+          exact sub_eq_zero.mp hlift.symm⟩
+        have : IsIso f := isIso_of_mono_of_epi f
+        exact ⟨asIso f⟩
+      · exact absurd hQ₂0 hInd₂.1
+  refine {
+    toFun := toFun
+    invFun := invFun
+    left_inv := fun c => by
+      apply Subtype.ext
+      let Q := c.2.choose
+      have hQc : isoClassOf Q = c.1 := c.2.choose_spec.1.symm
+      have hQproj : isRightProj Λ Q := c.2.choose_spec.2.1
+      have hQind : Statement.IsIndecomposable Q := c.2.choose_spec.2.2
+      let tc := toFun c
+      let S := tc.2.choose
+      have hStc : isoClassOf S = isoClassOf (topObj Q) := tc.2.choose_spec.1
+      obtain ⟨eSQ⟩ := isoClassOf_eq_iff.mp hStc
+      let hCov := hCoverInd S tc.2.choose_spec.2
+      let Q' := hCov.choose
+      let p' := hCov.choose_spec.choose
+      have hQ'proj : isRightProj Λ Q' := hCov.choose_spec.choose_spec.1
+      have hQ'ind : Statement.IsIndecomposable Q' := hCov.choose_spec.choose_spec.2.1
+      have : IsIso (topMap p') := hCov.choose_spec.choose_spec.2.2.2.2
+      have hS_simp : Simple S := tc.2.choose_spec.2
+      have hradS : moduleRad S = ⊥ := by
+        have : IsSimpleModule Λᵐᵒᵖ S.obj := (hSimple_iff S).mp hS_simp
+        rcases eq_bot_or_eq_top (moduleRad S) with hbot | htop
+        · exact hbot
+        · exact absurd htop (moduleRad_lt_top (hM := Simple.not_isZero S)).ne
+      let eS : S ≅ topObj S :=
+        { hom := topProj S
+          inv := FGModuleCat.ofHom (Submodule.liftQ (moduleRad S) LinearMap.id
+            (by rw [hradS]; exact bot_le))
+          hom_inv_id := by ext x; rfl
+          inv_hom_id := (cancel_epi (topProj S)).mp (by ext x; rfl) }
+      have hTopIso : Nonempty (topObj Q' ≅ topObj Q) :=
+        ⟨asIso (topMap p') ≪≫ eS.symm ≪≫ eSQ⟩
+      obtain ⟨eQQ'⟩ := hProj_iso_of_top_iso hQ'proj hQ'ind hQproj hQind hTopIso
+      change isoClassOf Q' = c.1
+      exact (isoClassOf_eq_iff.mpr ⟨eQQ'⟩).trans hQc
+    right_inv := fun c => by
+      apply Subtype.ext
+      let S := c.2.choose
+      have hSc : isoClassOf S = c.1 := c.2.choose_spec.1
+      have hSsimp : Simple S := c.2.choose_spec.2
+      let hCov := hCoverInd S hSsimp
+      let Q := hCov.choose
+      let p := hCov.choose_spec.choose
+      have hQproj : isRightProj Λ Q := hCov.choose_spec.choose_spec.1
+      have hQind : Statement.IsIndecomposable Q := hCov.choose_spec.choose_spec.2.1
+      have : IsIso (topMap p) := hCov.choose_spec.choose_spec.2.2.2.2
+      have hradS : moduleRad S = ⊥ := by
+        have : IsSimpleModule Λᵐᵒᵖ S.obj := (hSimple_iff S).mp hSsimp
+        rcases eq_bot_or_eq_top (moduleRad S) with hbot | htop
+        · exact hbot
+        · exact absurd htop (moduleRad_lt_top (hM := Simple.not_isZero S)).ne
+      let eS : S ≅ topObj S :=
+        { hom := topProj S
+          inv := FGModuleCat.ofHom (Submodule.liftQ (moduleRad S) LinearMap.id
+            (by rw [hradS]; exact bot_le))
+          hom_inv_id := by ext x; rfl
+          inv_hom_id := (cancel_epi (topProj S)).mp (by ext x; rfl) }
+      change (toFun ⟨isoClassOf Q, ⟨Q, rfl, hQproj, hQind⟩⟩).1 = c.1
+      rw [htoFun_mk Q hQproj hQind]
+      exact (isoClassOf_eq_iff.mpr ⟨asIso (topMap p) ≪≫ eS.symm⟩).trans hSc }
+
+/-- **Proposition 2.2 (3), full arbitrary-field count equality**: over any field `k` (without
+splitness), `|P| = |Λ| = # simples(mod Λ)` and all three sets of isomorphism classes are finite. -/
+theorem morita_proj_simple_card_eq [EssentiallySmall.{u} C] [IsIdempotentComplete C]
+    (E : Statement.ExactStructure C) {P : C} (hGen : IsProjectiveGenerator E P) :
+    have : Module.Finite k (End P) := module_finite_end_cat P
+    have : Module.Finite k (End P)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End P))
+    letI : IsNoetherianRing (End P)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End P)ᵐᵒᵖ
+    Finite (IndClasses E.IsProjective) ∧
+    Finite (SubcatIndClasses (isRightProj (End P))) ∧
+    Finite (SimpleClasses (End P)) ∧
+    Nat.card (IndClasses E.IsProjective) = Nat.card (SubcatIndClasses (isRightProj (End P))) ∧
+    Nat.card (SubcatIndClasses (isRightProj (End P))) = Nat.card (SimpleClasses (End P)) := by
+  have : Module.Finite k (End P) := module_finite_end_cat P
+  have : Module.Finite k (End P)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End P))
+  let : IsNoetherianRing (End P)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End P)ᵐᵒᵖ
+  have : IsArtinianRing (End P)ᵐᵒᵖ := IsArtinianRing.of_finite k (End P)ᵐᵒᵖ
+  let hMor := moritaImage_isResolving_and_reflects (k := k) E hGen
+  have : (MoritaImage P).IsClosedUnderIsomorphisms := hMor.1.1.1
+  have : (MoritaImage P).ContainsZero := hMor.1.1.2.1
+  have : (MoritaImage P).IsStableUnderRetracts := hMor.1.1.2.2.2
+  have : (MoritaImage P).IsClosedUnderBinaryProducts :=
+    ((TauCeti.ExactStructure.isExtensionClosed_abelian_iff (MoritaImage P)).mpr hMor.1.1.2.2.1).isClosedUnderBinaryProducts
+  let eqv := moritaEquiv (k := k) E hGen
+  have : eqv.functor.Additive := moritaEquiv_functor_additive E hGen
+  let e1 : IndClasses E.IsProjective ≃ SubcatIndClasses (IsSubcatProjective (MoritaImage P)) :=
+    indClassesEquivOfEquiv eqv (fun _ hM => hM.1) isSubcatProjective_closedUnderIso
+      (isProjective_iff_of_exactEquiv eqv hMor.2)
+  have hSubProjEq : IsSubcatProjective (MoritaImage P) = isRightProj (End P) :=
+    isSubcatProjective_eq_isRightProj_of_isResolving hMor.1
+  let e2 : SubcatIndClasses (IsSubcatProjective (MoritaImage P)) ≃
+      SubcatIndClasses (isRightProj (End P)) :=
+    Equiv.subtypeEquivRight (fun c => by rw [hSubProjEq])
+  let e3 : SubcatIndClasses (isRightProj (End P)) ≃ SimpleClasses (End P) :=
+    indecProj_equiv_simpleClasses (k := k) (Λ := End P)
+  -- Finiteness of `SubcatIndClasses (isRightProj (End P))` via Krull–Schmidt decomposition of `Λ_Λ`!
+  let ΛMod : RightMod (End P) := FGModuleCat.of (End P)ᵐᵒᵖ (End P)ᵐᵒᵖ
+  have hProjEq : isRightProj (End P) = InAdd ΛMod := by
+    ext Q; constructor
+    · intro hQ
+      have : Projective Q := hQ
+      obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := (End P)ᵐᵒᵖ) (M := Q.obj)
+      let n := s.card
+      let eIdx : Fin n ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
+      let surj : (Fin n → (End P)ᵐᵒᵖ) →ₗ[(End P)ᵐᵒᵖ] Q.obj :=
+        { toFun := fun v => ∑ i : Fin n, v i • (eIdx i).1
+          map_add' := fun _ _ => by simp [add_smul, Finset.sum_add_distrib]
+          map_smul' := fun _ _ => by simp [Finset.smul_sum, smul_smul] }
+      have hsurj : Function.Surjective surj := by
+        intro x
+        have hx : x ∈ Submodule.span (End P)ᵐᵒᵖ (s : Set Q.obj) := by rw [hs]; trivial
+        rw [Finsupp.mem_span_iff_linearCombination] at hx
+        obtain ⟨c, rfl⟩ := hx
+        refine ⟨fun i => c (eIdx i), ?_⟩
+        change ∑ i : Fin n, c (eIdx i) • (eIdx i).1 = c.sum (fun x a => a • x.1)
+        rw [Finsupp.sum_fintype c (fun x a => a • x.1) (fun _ => zero_smul _ _)]
+        exact Fintype.sum_equiv eIdx _ _ (fun _ => rfl)
+      let p0 : FGModuleCat.of (End P)ᵐᵒᵖ (Fin n → (End P)ᵐᵒᵖ) ⟶ Q := FGModuleCat.ofHom surj
+      have : Epi p0 := ConcreteCategory.epi_of_surjective p0 hsurj
+      have hFinIso : ∀ m : ℕ, Nonempty (finPower ΛMod m ≅
+          FGModuleCat.of (End P)ᵐᵒᵖ (Fin m → (End P)ᵐᵒᵖ)) := by
+        intro m
+        induction m with
+        | zero =>
+          exact ⟨(isZero_zero _).iso (by
+            rw [IsZero.iff_id_eq_zero]; apply FGModuleCat.hom_ext; apply LinearMap.ext; intro v
+            funext i; exact Fin.elim0 i)⟩
+        | succ m ih =>
+          obtain ⟨em⟩ := ih
+          let eStep : FGModuleCat.of (End P)ᵐᵒᵖ (Fin m → (End P)ᵐᵒᵖ) ⊞ ΛMod ≅
+              FGModuleCat.of (End P)ᵐᵒᵖ (Fin (m + 1) → (End P)ᵐᵒᵖ) :=
+            { hom := biprod.desc
+                (FGModuleCat.ofHom
+                  { toFun := fun v i => Fin.lastCases 0 v i
+                    map_add' := fun _ _ => funext fun i => Fin.lastCases (by simp) (fun _ => by simp) i
+                    map_smul' := fun _ _ => funext fun i => Fin.lastCases (by simp) (fun _ => by simp) i })
+                (FGModuleCat.ofHom
+                  { toFun := fun a i => Fin.lastCases a (fun _ => 0) i
+                    map_add' := fun _ _ => funext fun i => Fin.lastCases (by simp) (fun _ => by simp) i
+                    map_smul' := fun _ _ => funext fun i => Fin.lastCases (by simp) (fun _ => by simp) i })
+              inv := biprod.lift
+                (FGModuleCat.ofHom
+                  { toFun := fun v j => v j.castSucc
+                    map_add' := fun _ _ => rfl
+                    map_smul' := fun _ _ => rfl })
+                (FGModuleCat.ofHom
+                  { toFun := fun v => v (Fin.last m)
+                    map_add' := fun _ _ => rfl
+                    map_smul' := fun _ _ => rfl })
+              hom_inv_id := by
+                apply biprod.hom_ext'
+                · rw [biprod.inl_desc_assoc]; apply biprod.hom_ext
+                  · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inl_fst]
+                    apply FGModuleCat.hom_ext; apply LinearMap.ext; intro v; funext j; simp
+                  · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inl_snd]
+                    apply FGModuleCat.hom_ext; apply LinearMap.ext; intro v; simp
+                · rw [biprod.inr_desc_assoc]; apply biprod.hom_ext
+                  · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inr_fst]
+                    apply FGModuleCat.hom_ext; apply LinearMap.ext; intro a; funext j; simp; rfl
+                  · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inr_snd]
+                    apply FGModuleCat.hom_ext; apply LinearMap.ext; intro a; simp
+              inv_hom_id := by
+                rw [biprod.lift_desc]
+                apply FGModuleCat.hom_ext; apply LinearMap.ext; intro v; funext i
+                refine Fin.lastCases ?_ (fun j => ?_) i <;> simp
+            }
+          exact ⟨biprod.mapIso em (Iso.refl ΛMod) ≪≫ eStep⟩
+      obtain ⟨eF⟩ := hFinIso n
+      let p : finPower ΛMod n ⟶ Q := eF.hom ≫ p0
+      have : Epi p := epi_comp _ _
+      let retQ : Retract Q (finPower ΛMod n) :=
+        { i := Projective.factorThru (𝟙 Q) p
+          r := p
+          retract := Projective.factorThru_comp (𝟙 Q) p }
+      exact ⟨n, ⟨retQ⟩⟩
+    · rintro ⟨n, ⟨r⟩⟩
+      have hPow : ∀ m : ℕ, Projective (finPower ΛMod m) := by
+        intro m
+        induction m with
+        | zero => exact Projective.mk fun f e _ => ⟨0, (isZero_zero _).eq_of_src _ _⟩
+        | succ m ih =>
+          have : Projective (finPower ΛMod m) := ih
+          have : Projective ΛMod := FGModuleCat.projective_of_moduleProjective (R := (End P)ᵐᵒᵖ) ΛMod
+          exact Projective.mk fun f e _ =>
+            let f' : finPower ΛMod m ⊞ ΛMod ⟶ _ := f
+            ⟨biprod.desc (Projective.factorThru (biprod.inl ≫ f') e)
+              (Projective.factorThru (biprod.inr ≫ f') e), by
+              change biprod.desc _ _ ≫ e = f'
+              apply biprod.hom_ext'
+              · rw [biprod.inl_desc_assoc, Projective.factorThru_comp]
+              · rw [biprod.inr_desc_assoc, Projective.factorThru_comp]⟩
+      have : Projective (finPower ΛMod n) := hPow n
+      exact Projective.mk fun {A B} f e _ =>
+        ⟨r.i ≫ Projective.factorThru (r.r ≫ f) e, by
+          rw [Category.assoc, Projective.factorThru_comp, ← Category.assoc, r.retract, Category.id_comp]⟩
+  let Ndata := buildInAddSplitK0Data (k := k) ΛMod
+  have hFinΛ : Finite (SubcatIndClasses (isRightProj (End P))) := by
+    rw [hProjEq]
+    exact Ndata.finInd
+  have hFinE : Finite (IndClasses E.IsProjective) := Finite.of_equiv _ (e1.trans e2).symm
+  have hFinS : Finite (SimpleClasses (End P)) := Finite.of_equiv _ e3
+  exact ⟨hFinE, hFinΛ, hFinS, Nat.card_congr (e1.trans e2), Nat.card_congr e3⟩
+
+end MoritaExtAndCounts
 
 end ResolvingPIC.Exact

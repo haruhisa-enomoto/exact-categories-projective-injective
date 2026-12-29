@@ -4,6 +4,7 @@
   "theorem_names": [
     "ResolvingPIC.Challenge.mainExactSplit",
     "ResolvingPIC.Challenge.mainExactAlgClosed",
+    "ResolvingPIC.Challenge.mainExactOneSidedSplit",
     "ResolvingPIC.Challenge.resolvingPICSplit",
     "ResolvingPIC.Challenge.resolvingPICAlgClosed",
     "ResolvingPIC.Challenge.auslanderSmaloSplit",

@@ -15,12 +15,12 @@
 
 ## Intentional strengthening to arbitrary characteristic under splitness
 
-The frozen draft manuscript states Theorems A (5.15), B (5.16), C (5.17), 5.1, 5.14, and 5.18 over algebraically closed fields of characteristic zero, and notes the split extension in Remark 5.19.
+The frozen draft manuscript proves Sections 2–4 over every field (with splitness where stated), Theorem 5.1 for split finite-dimensional algebras over any field of characteristic zero, and Theorems A (5.15), B (5.16), C (5.17), 5.14, and 5.18 over algebraically closed fields of characteristic zero (noting the split and one-sided split extensions in Remark 5.19).
 
-By author direction, this formalization proves the **strong all-characteristic split version**: over **every field `k`** under the split endomorphism-ring assumption, and hence unconditionally over **every algebraically closed field of arbitrary characteristic**.
+By author direction, this formalization proves the **strong all-characteristic split version**: over **every field `k`** under the split endomorphism-ring assumption (including the one-sided split statement of Remark 5.19), and hence unconditionally over **every algebraically closed field of arbitrary characteristic**.
 
-- Sections 2–4 follow the draft manuscript directly (all arguments work over every field).
-- Section 5 (`ResolvingPIC/Bimodule/`) implements both the characteristic-zero cyclic character-space proof (`CharacterSpace.lean`, `StableTrace.lean`) and the positive-characteristic powered cyclic-repetition engine (`WittLift.lean`, `TensorPower.lean`, `PoweredClosing.lean`, `BaseChange.lean`, `TraceTheorem.lean`), proving `BimoduleTraceTheorem` in arbitrary characteristic over every split finite-dimensional algebra.
+- Sections 2–4 follow the draft manuscript directly (all arguments work over every field, and every numbered statement is covered in full).
+- Section 5 (`ResolvingPIC/Bimodule/`) implements both the characteristic-zero cyclic character-space proof (`CharacterSpace.lean`, `StableTrace.lean`) and the positive-characteristic powered cyclic-repetition engine (`WittLift.lean`, `TensorPower.lean`, `PoweredClosing.lean`, `BaseChange.lean`, `TraceTheorem.lean`), using a truncated Witt-vector ring `W_{r+1}(K)` of characteristic `p^{r+1}` over an algebraically closed residue field `K` to prove `BimoduleTraceTheorem` in arbitrary characteristic over every split finite-dimensional algebra.
 
 ## Headline theorem mapping
 
@@ -28,6 +28,7 @@ By author direction, this formalization proves the **strong all-characteristic s
 | --- | --- | --- |
 | `mainExactSplit` | Theorem A (5.15), Corollary B (5.16), Remark 5.19 | Every field `k` under splitness |
 | `mainExactAlgClosed` | Theorem A (5.15), Corollary B (5.16) | Every algebraically closed field `k`, arbitrary char |
+| `mainExactOneSidedSplit` | Remark 5.19 (one-sided splitting) | Every field `k`, assuming only `End(P)` split |
 | `resolvingPICSplit` | Theorem 5.14, Corollary 5.18, Remark 5.19 | Every field `k` under splitness |
 | `resolvingPICAlgClosed` | Theorem 5.14, Corollary 5.18 | Every algebraically closed field `k`, arbitrary char |
 | `auslanderSmaloSplit` | Theorem C (5.17), Remark 5.19 | Every field `k` under splitness |

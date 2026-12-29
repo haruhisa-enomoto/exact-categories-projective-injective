@@ -1748,17 +1748,14 @@ private theorem isFinitelyPresentedCo_zero {D : Type v} [Category.{u} D]
 then `pointwiseDualContra k (Hom_Λ(-, M)|_𝒞)` is finitely presented covariant! -/
 private theorem isFinitelyPresentedCo_dualContra_hom {Λ : Type u} [Ring Λ] [Algebra k Λ]
     [Module.Finite k Λ] [IsNoetherianRing Λᵐᵒᵖ]
-    {𝒞 : ObjectProperty (RightMod Λ)} (h𝒞 : IsExtensionSummandClosed 𝒞)
+    {𝒞 : ObjectProperty (RightMod Λ)}
+    [𝒞.IsClosedUnderIsomorphisms] [𝒞.ContainsZero] [𝒞.IsClosedUnderBinaryProducts]
     (hΛ : letI := linearFullSubcategoryRightMod (k := k) 𝒞
       IsFinitelyPresentedCo k (restrictedHomCo (k := k) 𝒞 (FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ)))
     (M : RightMod Λ) :
     letI := linearFullSubcategoryRightMod (k := k) 𝒞
     IsFinitelyPresentedCo k (pointwiseDualContra k (restrictedHomContra (k := k) 𝒞 M)) := by
   let : Linear k 𝒞.FullSubcategory := linearFullSubcategoryRightMod (k := k) 𝒞
-  have : 𝒞.IsClosedUnderIsomorphisms := h𝒞.1
-  have : 𝒞.ContainsZero := h𝒞.2.1
-  have : 𝒞.IsClosedUnderBinaryProducts :=
-    ((TauCeti.ExactStructure.isExtensionClosed_abelian_iff 𝒞).mpr h𝒞.2.2.1).isClosedUnderBinaryProducts
   -- Step 1: `pointwiseDualContra k (Hom(-, finPower DΛ n)|_𝒞)` is `IsFinitelyPresentedCo k`.
   have hPow : ∀ n : ℕ, IsFinitelyPresentedCo k
       (pointwiseDualContra k (restrictedHomContra (k := k) 𝒞 (finPower (DΛ k Λ) n))) := by
@@ -2106,7 +2103,7 @@ theorem isDualizingVariety_of_functoriallyFinite {Λ : Type u} [Ring Λ] [Algebr
         (fun U => (LinearEquiv.dualMap (eRep.symm.app (op U)).toLinearEquiv).toModuleIso)
         (fun _ => by ext φ; apply LinearMap.ext; intro f; rfl)
     exact isFinitelyPresentedCo_of_iso eDual.symm
-      (isFinitelyPresentedCo_dualContra_hom h𝒞 hΛ_fp Y.obj)
+      (isFinitelyPresentedCo_dualContra_hom hΛ_fp Y.obj)
   · intro G hG
     refine isFinitelyPresentedContra_pointwiseDualCo_of_corep hWK (fun Y => ?_) G hG
     let eCorep : (linearCoyoneda k 𝒞.FullSubcategory).obj (op Y) ≅
@@ -2127,25 +2124,23 @@ theorem isDualizingVariety_of_functoriallyFinite {Λ : Type u} [Ring Λ] [Algebr
     exact isFinitelyPresentedContra_of_iso eDual.symm
       (isFinitelyPresentedContra_dualCo_hom h𝒞 hDΛ_fp Y.obj)
 
-/-- **Lemma 2.5 (`c1 → c5`)**: if `𝒳 ⊆ RightMod Λ` is resolving and `𝒳.FullSubcategory` is a
-dualizing `k`-variety, then `𝒳` is contravariantly finite in `RightMod Λ`. -/
+/-- **Lemma 2.5 (`lem:dualizing-cf`)**: if `𝒰 ⊆ RightMod Λ` is an additive subcategory
+containing `Λ_Λ` and `𝒰.FullSubcategory` is a dualizing `k`-variety, then `𝒰` is contravariantly
+finite in `RightMod Λ`. -/
 theorem isContravariantlyFinite_of_isDualizingVariety {Λ : Type u} [Ring Λ] [Algebra k Λ]
     [Module.Finite k Λ] [IsNoetherianRing Λᵐᵒᵖ]
-    {𝒳 : ObjectProperty (RightMod Λ)} (hRes : IsResolving 𝒳)
-    (hDual : letI := linearFullSubcategoryRightMod (k := k) 𝒳
-      IsDualizingVariety k 𝒳.FullSubcategory) :
-    Statement.IsContravariantlyFinite 𝒳 := by
-  let : Linear k 𝒳.FullSubcategory := linearFullSubcategoryRightMod (k := k) 𝒳
-  have : 𝒳.IsClosedUnderIsomorphisms := hRes.1.1
-  have : 𝒳.ContainsZero := hRes.1.2.1
-  have : 𝒳.IsClosedUnderBinaryProducts :=
-    ((TauCeti.ExactStructure.isExtensionClosed_abelian_iff 𝒳).mpr hRes.1.2.2.1).isClosedUnderBinaryProducts
+    {𝒰 : ObjectProperty (RightMod Λ)}
+    [𝒰.IsClosedUnderIsomorphisms] [𝒰.ContainsZero] [𝒰.IsClosedUnderBinaryProducts]
+    (hΛ_mem : 𝒰 (FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ))
+    (hDual : letI := linearFullSubcategoryRightMod (k := k) 𝒰
+      IsDualizingVariety k 𝒰.FullSubcategory) :
+    Statement.IsContravariantlyFinite 𝒰 := by
+  let : Linear k 𝒰.FullSubcategory := linearFullSubcategoryRightMod (k := k) 𝒰
   let ΛMod : RightMod Λ := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ
-  have hΛ_mem : 𝒳 ΛMod := hRes.2.1 ΛMod (fgModuleCat_projective_of_module_projective ΛMod)
-  -- Since `ΛMod ∈ 𝒳`, `restrictedHomCo 𝒳 ΛMod` is corepresentable, hence finitely presented!
-  have hΛ_fp : IsFinitelyPresentedCo k (restrictedHomCo (k := k) 𝒳 ΛMod) := by
-    let eCorep : (linearCoyoneda k 𝒳.FullSubcategory).obj (op ⟨ΛMod, hΛ_mem⟩) ≅
-        restrictedHomCo (k := k) 𝒳 ΛMod :=
+  -- Since `ΛMod ∈ 𝒰`, `restrictedHomCo 𝒰 ΛMod` is corepresentable, hence finitely presented!
+  have hΛ_fp : IsFinitelyPresentedCo k (restrictedHomCo (k := k) 𝒰 ΛMod) := by
+    let eCorep : (linearCoyoneda k 𝒰.FullSubcategory).obj (op ⟨ΛMod, hΛ_mem⟩) ≅
+        restrictedHomCo (k := k) 𝒰 ΛMod :=
       NatIso.ofComponents (fun U =>
         { hom := ModuleCat.ofHom
             { toFun := fun f => f.hom, map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
@@ -2154,22 +2149,22 @@ theorem isContravariantlyFinite_of_isDualizingVariety {Λ : Type u} [Ring Λ] [A
           hom_inv_id := by ext f; rfl
           inv_hom_id := by ext f; rfl })
         (fun _ => by ext f; rfl)
-    exact isFinitelyPresentedCo_of_iso eCorep (isFinitelyPresentedCo_corepresentable (⟨ΛMod, hΛ_mem⟩ : 𝒳.FullSubcategory))
+    exact isFinitelyPresentedCo_of_iso eCorep (isFinitelyPresentedCo_corepresentable (⟨ΛMod, hΛ_mem⟩ : 𝒰.FullSubcategory))
   intro M
-  -- By `isFinitelyPresentedCo_dualContra_hom`, `D(Hom(-, M)|_𝒳)` is finitely presented covariant!
+  -- By `isFinitelyPresentedCo_dualContra_hom`, `D(Hom(-, M)|_𝒰)` is finitely presented covariant!
   have hDualM_fp : IsFinitelyPresentedCo k
-      (pointwiseDualContra k (restrictedHomContra (k := k) 𝒳 M)) :=
-    isFinitelyPresentedCo_dualContra_hom hRes.1 hΛ_fp M
-  -- By `hDual.2`, `D(D(Hom(-, M)|_𝒳))` is finitely presented contravariant!
+      (pointwiseDualContra k (restrictedHomContra (k := k) 𝒰 M)) :=
+    isFinitelyPresentedCo_dualContra_hom hΛ_fp M
+  -- By `hDual.2`, `D(D(Hom(-, M)|_𝒰))` is finitely presented contravariant!
   have hDDM_fp : IsFinitelyPresentedContra k
-      (pointwiseDualCo k (pointwiseDualContra k (restrictedHomContra (k := k) 𝒳 M))) :=
+      (pointwiseDualCo k (pointwiseDualContra k (restrictedHomContra (k := k) 𝒰 M))) :=
     hDual.2 _ hDualM_fp
-  have : ∀ U : 𝒳.FullSubcategoryᵒᵖ,
-      Module.Finite k ((restrictedHomContra (k := k) 𝒳 M).obj U) := fun U =>
+  have : ∀ U : 𝒰.FullSubcategoryᵒᵖ,
+      Module.Finite k ((restrictedHomContra (k := k) 𝒰 M).obj U) := fun U =>
     module_finite_hom_rightMod (k := k) U.unop.obj M
-  have hHM_fp : IsFinitelyPresentedContra k (restrictedHomContra (k := k) 𝒳 M) :=
+  have hHM_fp : IsFinitelyPresentedContra k (restrictedHomContra (k := k) 𝒰 M) :=
     isFinitelyPresentedContra_of_iso
-      (doubleDualContraIso (restrictedHomContra (k := k) 𝒳 M)).symm hDDM_fp
+      (doubleDualContraIso (restrictedHomContra (k := k) 𝒰 M)).symm hDDM_fp
   obtain ⟨X, U₀, f₀, p, hp0, hp⟩ := hHM_fp
   have hp' := (isColimit_cokernelCofork_iff_pointwise_contra hp0).mp hp
   let f : U₀.obj ⟶ M := (p.app (op U₀)).hom (𝟙 U₀)
@@ -2231,9 +2226,10 @@ private theorem lift_of_extRightOrthogonal_one [IsNoetherianRing Λᵐᵒᵖ]
   rw [← Abelian.Ext.mk₀_comp_mk₀]
   exact hx
 
-/-- **Lemma 2.6 (Syzygy descent)**: if `𝒳 ⊆ RightMod Λ` is resolving with enough relative
-injectives, `0 → Ω → P → M → 0` is short exact with `P` projective, and `Ω` admits a right
-`𝒳`-approximation, then `M` admits a right `𝒳`-approximation. -/
+/-- **Lemma 2.6 (Syzygy descent, `lem:syzygy-descent`)**: if `𝒳 ⊆ RightMod Λ` is resolving with
+enough relative injectives, `0 → Ω → P → M → 0` is short exact with `P` projective, and `Ω` admits
+a right `𝒳`-approximation, then `M` admits a **special** right `𝒳`-approximation
+`0 → Y' → W → M → 0` with `W ∈ 𝒳` and `Y' ∈ 𝒳^{⊥_{>0}}`. -/
 theorem syzygy_descent (k : Type u) [Field k] {Λ : Type u} [Ring Λ] [Algebra k Λ]
     [Module.Finite k Λ] [IsNoetherianRing Λᵐᵒᵖ]
     {𝒳 : ObjectProperty (RightMod Λ)} (hRes : IsResolving 𝒳)
@@ -2241,7 +2237,11 @@ theorem syzygy_descent (k : Type u) [Field k] {Λ : Type u} [Ring Λ] [Algebra k
       S.ShortExact ∧ S.X₁ = U ∧ S.X₂ = E ∧ IsSubcatInjective 𝒳 E ∧ 𝒳 S.X₃)
     {S : ShortComplex (RightMod Λ)} (hS : S.ShortExact) [Projective S.X₂]
     (hΩ : ∃ (U₀ : RightMod Λ) (a₀ : U₀ ⟶ S.X₁), Statement.IsRightApproximation 𝒳 a₀) :
-    ∃ (W : RightMod Λ) (b : W ⟶ S.X₃), Statement.IsRightApproximation 𝒳 b := by
+    letI : HasExt.{u + 1} (RightMod Λ) := HasExt.standard (RightMod Λ)
+    ∃ T : ShortComplex (RightMod Λ),
+      T.ShortExact ∧ T.X₃ = S.X₃ ∧ 𝒳 T.X₂ ∧
+      𝒳.positiveExtRightOrthogonal.{u + 1} T.X₁ ∧
+      Statement.IsRightApproximation 𝒳 T.g := by
   let : HasExt.{u + 1} (RightMod Λ) := HasExt.standard (RightMod Λ)
   have : IsArtinianRing Λᵐᵒᵖ := isArtinian_of_tower k inferInstance
   have : 𝒳.IsARResolving := isARResolving_of_isResolving hRes
@@ -2366,11 +2366,11 @@ theorem syzygy_descent (k : Type u) [Field k] {Λ : Type u} [Ring Λ] [Algebra k
       have hpo := congrArg (fun φ : SE.X₁ ⟶ SW.X₂ => φ.hom.hom x) (pushout.condition (f := SE.f) (g := a ≫ S.f))
       change fE.hom.hom (SE.f.hom.hom x) = fP.hom.hom (S.f.hom.hom (a.hom.hom x)) at hpo
       rw [hpo, hx, hz, hp, add_sub_cancel]
-  -- Step 5: `v : SW.X₂ ⟶ S.X₃` is a right `𝒳`-approximation since `E' ∈ 𝒳^{⊥₁}`!
+  -- Step 5: `0 → E' → SW.X₂ → S.X₃ → 0` is a special right `𝒳`-approximation!
   have hE'_orth1 : 𝒳.extRightOrthogonal.{u + 1} 1 E' := by
     rw [𝒳.extRightOrthogonal_one_eq_positiveExtRightOrthogonal]
     exact hE'_orth
-  refine ⟨SW.X₂, v, hW_mem, fun X hX g => ?_⟩
+  refine ⟨T, hT, rfl, hW_mem, hE'_orth, hW_mem, fun X hX g => ?_⟩
   exact lift_of_extRightOrthogonal_one hE'_orth1 hT rfl hX g
 
 /-- **Proposition 2.7 (`c3 → c5`)**: if `𝒳 ⊆ RightMod Λ` is resolving, has weak kernels, and has
@@ -2419,8 +2419,17 @@ theorem isContravariantlyFinite_of_hasWeakKernels_enoughInjectives (k : Type u) 
   -- Descend twice via Lemma 2.6: `Ω²M → ΩM → M`!
   have : Projective S₁.X₂ := projective_finPower_Λ n₁
   have : Projective S₀.X₂ := projective_finPower_Λ n₀
-  have hΩM := syzygy_descent k hRes hInj hS₁ ⟨U.obj, a, ha⟩
-  exact syzygy_descent k hRes hInj hS₀ hΩM
+  obtain ⟨T₁, _, hT₁3, _, _, hT₁approx⟩ := syzygy_descent k hRes hInj hS₁ ⟨U.obj, a, ha⟩
+  let eT₁ : T₁.X₃ ≅ S₀.X₁ := eqToIso hT₁3
+  obtain ⟨T₀, _, hT₀3, _, _, hT₀approx⟩ := syzygy_descent k hRes hInj hS₀
+    ⟨T₁.X₂, T₁.g ≫ eT₁.hom, by
+      refine ⟨hT₁approx.1, fun X hX g => ?_⟩
+      obtain ⟨h, hh⟩ := hT₁approx.2 X hX (g ≫ eT₁.inv)
+      exact ⟨h, by rw [← Category.assoc, hh, Category.assoc, Iso.inv_hom_id, Category.comp_id]⟩⟩
+  let eT₀ : T₀.X₃ ≅ M := eqToIso hT₀3
+  refine ⟨T₀.X₂, T₀.g ≫ eT₀.hom, hT₀approx.1, fun X hX g => ?_⟩
+  obtain ⟨h, hh⟩ := hT₀approx.2 X hX (g ≫ eT₀.inv)
+  exact ⟨h, by rw [← Category.assoc, hh, Category.assoc, Iso.inv_hom_id, Category.comp_id]⟩
 
 end SyzygyDescent
 
@@ -3251,7 +3260,9 @@ theorem dualizingCharacterizations : Statement.DualizingCharacterizations.{u, v}
   have h15 : IsDualizingVariety k C → Statement.IsContravariantlyFinite 𝒳 := fun hDual => by
     have hDual𝒳 : IsDualizingVariety k 𝒳.FullSubcategory :=
       (isDualizingVariety_iff_of_linearEquiv (k := k) eqv).mp hDual
-    exact isContravariantlyFinite_of_isDualizingVariety (k := k) hRes hDual𝒳
+    have hΛ_mem : 𝒳 (FGModuleCat.of (End P)ᵐᵒᵖ (End P)ᵐᵒᵖ) :=
+      hRes.2.1 _ (fgModuleCat_projective_of_module_projective _)
+    exact isContravariantlyFinite_of_isDualizingVariety (k := k) hΛ_mem hDual𝒳
   -- 2. `c5 → c6`
   have h56 : Statement.IsContravariantlyFinite 𝒳 →
       (∀ S : RightMod (End P), Simple S → ∃ (U : RightMod (End P)) (f : U ⟶ S),
@@ -3654,6 +3665,610 @@ theorem dualizingCharacterizations : Statement.DualizingCharacterizations.{u, v}
           ⟨fun h => h5'5 (h45' h), fun h => h64 (h56 h)⟩,
           ⟨fun h => h45' (h64 (h56 h)), h5'5⟩,
           ⟨fun h => h56 (h5'5 h), fun h => h45' (h64 h)⟩⟩
+
+/-- **Theorem 2.4 ("moreover")**, module-side filtration witness: for any complete family of
+pairwise non-isomorphic simple right `Λ`-modules `S : Fin r → RightMod Λ` and any minimal right
+`𝒳`-approximations `a j : Xj j ⟶ S j`, every `X ∈ 𝒳` is a direct summand of a module admitting a
+`HasModFiltration (⨁ Xj) (loewyLength Λᵐᵒᵖ)`. -/
+theorem exists_filtration_of_minimal_simple_family (k : Type u) [Field k] {Λ : Type u} [Ring Λ]
+    [Algebra k Λ] [Module.Finite k Λ] [IsNoetherianRing Λᵐᵒᵖ]
+    {𝒳 : ObjectProperty (RightMod Λ)} (hRes : IsResolving 𝒳)
+    {r : ℕ} (S : Fin r → RightMod Λ)
+    (hS_cover : ∀ M : RightMod Λ, Simple M → ∃ j : Fin r, Nonempty (M ≅ S j))
+    (Xj : Fin r → RightMod Λ) (fj : ∀ j : Fin r, Xj j ⟶ S j)
+    (hApprox : ∀ j : Fin r, Statement.IsRightApproximation 𝒳 (fj j))
+    (hMin : ∀ j : Fin r, TauCeti.IsRightMinimal (fj j)) :
+    have : IsArtinianRing Λᵐᵒᵖ := isArtinian_of_tower k inferInstance
+    𝒳 (⨁ Xj) ∧
+    ∀ X : RightMod Λ, 𝒳 X →
+      ∃ Y : RightMod Λ, Nonempty (Retract X Y) ∧ HasModFiltration (⨁ Xj) (loewyLength Λᵐᵒᵖ) Y := by
+  let : HasExt.{u + 1} (RightMod Λ) := HasExt.standard (RightMod Λ)
+  have : IsArtinianRing Λᵐᵒᵖ := isArtinian_of_tower k inferInstance
+  have : 𝒳.IsARResolving := isARResolving_of_isResolving hRes
+  have : 𝒳.IsClosedUnderIsomorphisms := hRes.1.1
+  have : 𝒳.ContainsZero := hRes.1.2.1
+  have : 𝒳.IsClosedUnderExtensions := hRes.1.2.2.1
+  have : 𝒳.IsStableUnderRetracts := hRes.1.2.2.2
+  have : 𝒳.IsClosedUnderBinaryProducts :=
+    ((TauCeti.ExactStructure.isExtensionClosed_abelian_iff 𝒳).mpr hRes.1.2.2.1).isClosedUnderBinaryProducts
+  have hSpec : ∀ j : Fin r, 𝒳 (Xj j) ∧ (ShortComplex.kernelSequence (fj j)).ShortExact ∧
+      𝒳.positiveExtRightOrthogonal.{u + 1} (kernel (fj j)) := fun j => by
+    have ha := (isRightApproximation_iff_tauCeti 𝒳 (fj j)).mp (hApprox j)
+    obtain ⟨hK, hO⟩ := ha.shortExact_kernel_and_positiveExtRightOrthogonal (hMin j)
+    exact ⟨ha.prop, hK, hO⟩
+  let T : RightMod Λ := ⨁ Xj
+  have hT_mem : 𝒳 T := by
+    have hAux : ∀ (m : ℕ) (F : Fin m → RightMod Λ), (∀ i, 𝒳 (F i)) → 𝒳 (⨁ F) := by
+      intro m
+      induction m with
+      | zero =>
+        intro F _
+        have hZ : IsZero (⨁ F) := by
+          rw [IsZero.iff_id_eq_zero]; apply biproduct.hom_ext'; intro i; exact i.elim0
+        exact 𝒳.prop_of_isZero hZ
+      | succ m ih =>
+        intro F hF
+        let F' : Fin m → RightMod Λ := fun i => F i.castSucc
+        have hPrev := ih F' (fun i => hF i.castSucc)
+        let e : (⨁ F') ⊞ F (Fin.last m) ≅ ⨁ F :=
+          { hom := biprod.desc
+              (biproduct.desc fun i => biproduct.ι F i.castSucc)
+              (biproduct.ι F (Fin.last m))
+            inv := biproduct.desc (Fin.lastCases biprod.inr (fun i => biproduct.ι F' i ≫ biprod.inl))
+            hom_inv_id := by
+              apply biprod.hom_ext'
+              · rw [biprod.inl_desc_assoc]; apply biproduct.hom_ext'; intro i
+                rw [biproduct.ι_desc_assoc, biproduct.ι_desc, Fin.lastCases_castSucc, Category.comp_id]
+              · rw [biprod.inr_desc_assoc, biproduct.ι_desc, Fin.lastCases_last, Category.comp_id]
+            inv_hom_id := by
+              apply biproduct.hom_ext'; intro i
+              rw [biproduct.ι_desc_assoc]
+              refine Fin.lastCases ?_ (fun j => ?_) i
+              · rw [Fin.lastCases_last, biprod.inr_desc, Category.comp_id]
+              · rw [Fin.lastCases_castSucc, Category.assoc, biprod.inl_desc, biproduct.ι_desc,
+                  Category.comp_id] }
+        exact 𝒳.prop_of_iso e (𝒳.prop_X₂_of_shortExact
+          (ShortComplex.Splitting.shortExact
+            (ShortComplex.Splitting.ofHasBinaryBiproduct _ _)) hPrev (hF (Fin.last m)))
+    exact hAux r Xj (fun j => (hSpec j).1)
+  have hXj_inAdd : ∀ j : Fin r, InAdd T (Xj j) := fun j =>
+    let rj : Retract (Xj j) (finPower T 1) :=
+      { i := biproduct.ι Xj j ≫ (biprod.inr : T ⟶ (0 : RightMod Λ) ⊞ T)
+        r := (biprod.snd : (0 : RightMod Λ) ⊞ T ⟶ T) ≫ biproduct.π Xj j
+        retract := by
+          change biproduct.ι Xj j ≫ (biprod.inr : T ⟶ (0 : RightMod Λ) ⊞ T) ≫
+            (biprod.snd : (0 : RightMod Λ) ⊞ T ⟶ T) ≫ biproduct.π Xj j = 𝟙 (Xj j)
+          rw [biprod.inr_snd_assoc, biproduct.ι_π_self] }
+    ⟨1, ⟨rj⟩⟩
+  have hSS_approx : ∀ M : RightMod Λ, IsSemisimpleModule Λᵐᵒᵖ M.obj →
+      ∃ (Sc : ShortComplex (RightMod Λ)), Sc.ShortExact ∧ Sc.X₃ = M ∧ InAdd T Sc.X₂ ∧
+        𝒳.positiveExtRightOrthogonal.{u + 1} Sc.X₁ := by
+    intro M hM
+    obtain ⟨m, Cs, hCs_loc, ⟨eM⟩⟩ := TauCeti.IsKrullSchmidt.exists_iso_biproduct M
+    have hCs_approx : ∀ a : Fin m, ∃ (Sa : ShortComplex (RightMod Λ)),
+        Sa.ShortExact ∧ Sa.X₃ = Cs a ∧ InAdd T Sa.X₂ ∧ 𝒳.positiveExtRightOrthogonal.{u + 1} Sa.X₁ := fun a => by
+      have : IsLocalRing (End (Cs a)) := hCs_loc a
+      have hInd : CategoryTheory.Indecomposable (Cs a) := TauCeti.indecomposable_of_isLocalRing_end
+      have hRet : Retract (Cs a) M :=
+        { i := biproduct.ι Cs a ≫ eM.inv
+          r := eM.hom ≫ biproduct.π Cs a
+          retract := by rw [Category.assoc, Iso.inv_hom_id_assoc, biproduct.ι_π_self] }
+      have : Mono hRet.i := ⟨fun g₁ g₂ hg => by
+        have := congrArg (· ≫ hRet.r) hg
+        simpa only [Category.assoc, hRet.retract, Category.comp_id] using this⟩
+      have hInj : Function.Injective hRet.i.hom.hom := FGModuleCat.injective_of_mono hRet.i
+      have hSubSS : IsSemisimpleModule Λᵐᵒᵖ (LinearMap.range hRet.i.hom.hom) := inferInstance
+      let eR : (Cs a).obj ≃ₗ[Λᵐᵒᵖ] LinearMap.range hRet.i.hom.hom :=
+        LinearEquiv.ofInjective hRet.i.hom.hom hInj
+      have hCa_ss : IsSemisimpleModule Λᵐᵒᵖ (Cs a).obj := IsSemisimpleModule.congr eR
+      have hCa_simp : Simple (Cs a) := by
+        refine ⟨fun {Z} f _ => ⟨fun hf_iso hf0 => ?_, fun hf0 => ?_⟩⟩
+        · have : IsZero Z := by
+            rw [IsZero.iff_id_eq_zero]
+            apply (cancel_mono f).mp; rw [hf0, Limits.comp_zero, Limits.zero_comp]
+          exact hInd.1 (this.of_iso (asIso f).symm)
+        · obtain ⟨ret, hret⟩ := exists_leftInverse_of_injective_semisimple f.hom.hom
+            (FGModuleCat.injective_of_mono f)
+          let retHom : Cs a ⟶ Z := FGModuleCat.ofHom ret
+          have hsec : f ≫ retHom = 𝟙 Z := by ext x; exact LinearMap.congr_fun hret x
+          have hCS := TauCeti.cokernelSequence_shortExact f
+          let spl := ShortComplex.Splitting.ofExactOfRetraction _ hCS.exact retHom hsec hCS.epi_g
+          let r0 : Cs a ⟶ Z := spl.r
+          let s0 : cokernel f ⟶ Cs a := spl.s
+          let eBip : Cs a ≅ Z ⊞ cokernel f :=
+            { hom := biprod.lift r0 (cokernel.π f)
+              inv := biprod.desc f s0
+              hom_inv_id := by rw [biprod.lift_desc]; exact spl.id
+              inv_hom_id := by
+                apply biprod.hom_ext'
+                · apply biprod.hom_ext
+                  · rw [biprod.inl_desc_assoc, Category.assoc, biprod.lift_fst, Category.comp_id,
+                      biprod.inl_fst]; exact spl.f_r
+                  · rw [biprod.inl_desc_assoc, Category.assoc, biprod.lift_snd, Category.comp_id,
+                      biprod.inl_snd]; exact cokernel.condition f
+                · apply biprod.hom_ext
+                  · rw [biprod.inr_desc_assoc, Category.assoc, biprod.lift_fst, Category.comp_id,
+                      biprod.inr_fst]; exact spl.s_r
+                  · rw [biprod.inr_desc_assoc, Category.assoc, biprod.lift_snd, Category.comp_id,
+                      biprod.inr_snd]; exact spl.s_g }
+          rcases hInd.2 Z (cokernel f) eBip with hZ0 | hC0
+          · exfalso; exact hf0 (hZ0.eq_of_src f 0)
+          · have : Epi f := ⟨fun {W} g₁ g₂ hg => by
+              have hsub : f ≫ (g₁ - g₂) = 0 := by rw [Preadditive.comp_sub, hg, sub_self]
+              have hdesc := cokernel.π_desc f (g₁ - g₂) hsub
+              rw [hC0.eq_of_tgt (cokernel.π f) 0, Limits.zero_comp] at hdesc
+              exact sub_eq_zero.mp hdesc.symm⟩
+            exact isIso_of_mono_of_epi f
+      obtain ⟨j, ⟨eCS⟩⟩ := hS_cover (Cs a) hCa_simp
+      let Sa : ShortComplex (RightMod Λ) :=
+        ShortComplex.mk (kernel.ι (fj j)) (fj j ≫ eCS.inv)
+          (by rw [← Category.assoc, kernel.condition, Limits.zero_comp])
+      have hIsoS : ShortComplex.kernelSequence (fj j) ≅ Sa :=
+        ShortComplex.isoMk (Iso.refl _) (Iso.refl _) eCS.symm
+          (by simp [Sa, ShortComplex.kernelSequence]) (by simp [Sa, ShortComplex.kernelSequence])
+      exact ⟨Sa, ShortComplex.shortExact_of_iso hIsoS (hSpec j).2.1, rfl, hXj_inAdd j, (hSpec j).2.2⟩
+    have hBipSum : ∀ (n : ℕ) (Fs : Fin n → RightMod Λ),
+        (∀ a : Fin n, ∃ (Sa : ShortComplex (RightMod Λ)),
+          Sa.ShortExact ∧ Sa.X₃ = Fs a ∧ InAdd T Sa.X₂ ∧ 𝒳.positiveExtRightOrthogonal.{u + 1} Sa.X₁) →
+        ∃ (SB : ShortComplex (RightMod Λ)),
+          SB.ShortExact ∧ SB.X₃ = (⨁ Fs) ∧ InAdd T SB.X₂ ∧ 𝒳.positiveExtRightOrthogonal.{u + 1} SB.X₁ := by
+      intro n
+      induction n with
+      | zero =>
+        intro Fs _
+        have hZ : IsZero (⨁ Fs) := by
+          rw [IsZero.iff_id_eq_zero]; apply biproduct.hom_ext'; intro i; exact i.elim0
+        have h0eq : ∀ x : (0 : RightMod Λ).obj, x = 0 := fun x =>
+          congrArg (fun φ : (0 : RightMod Λ) ⟶ 0 => φ.hom.hom x) ((isZero_zero _).eq_of_src (𝟙 0) 0)
+        let S0 : ShortComplex (RightMod Λ) :=
+          ShortComplex.mk (0 : (0 : RightMod Λ) ⟶ 0) (0 : (0 : RightMod Λ) ⟶ 0) (by simp)
+        have hS0 : S0.ShortExact := by
+          rw [shortExact_iff_fg]
+          exact ⟨fun a b _ => (h0eq a).trans (h0eq b).symm,
+                 fun z => ⟨0, (h0eq _).trans (h0eq z).symm⟩,
+                 fun w _ => ⟨0, (h0eq _).trans (h0eq w).symm⟩⟩
+        let eZ : (0 : RightMod Λ) ≅ ⨁ Fs := (isZero_zero _).iso hZ
+        let SZ : ShortComplex (RightMod Λ) :=
+          ShortComplex.mk (0 : (0 : RightMod Λ) ⟶ 0) (0 ≫ eZ.hom) (by simp)
+        have hIsoZ : S0 ≅ SZ := ShortComplex.isoMk (Iso.refl _) (Iso.refl _) eZ (by simp [S0, SZ]) (by simp [S0, SZ])
+        exact ⟨SZ, ShortComplex.shortExact_of_iso hIsoZ hS0, rfl, finPower_mem_inAdd T 0,
+          𝒳.positiveExtRightOrthogonal.prop_of_isZero (isZero_zero _)⟩
+      | succ n ih =>
+        intro Fs hFs
+        let Fs' : Fin n → RightMod Λ := fun i => Fs i.castSucc
+        obtain ⟨S₁, hS₁, hS₁3, hS₁2, hS₁1⟩ := ih Fs' (fun a => hFs a.castSucc)
+        obtain ⟨S₂, hS₂, hS₂3, hS₂2, hS₂1⟩ := hFs (Fin.last n)
+        let e : (⨁ Fs') ⊞ Fs (Fin.last n) ≅ ⨁ Fs :=
+          { hom := biprod.desc (biproduct.desc fun i => biproduct.ι Fs i.castSucc)
+              (biproduct.ι Fs (Fin.last n))
+            inv := biproduct.desc (Fin.lastCases biprod.inr (fun i => biproduct.ι Fs' i ≫ biprod.inl))
+            hom_inv_id := by
+              apply biprod.hom_ext'
+              · rw [biprod.inl_desc_assoc]; apply biproduct.hom_ext'; intro i
+                rw [biproduct.ι_desc_assoc, biproduct.ι_desc, Fin.lastCases_castSucc, Category.comp_id]
+              · rw [biprod.inr_desc_assoc, biproduct.ι_desc, Fin.lastCases_last, Category.comp_id]
+            inv_hom_id := by
+              apply biproduct.hom_ext'; intro i
+              rw [biproduct.ι_desc_assoc]
+              refine Fin.lastCases ?_ (fun j => ?_) i
+              · rw [Fin.lastCases_last, biprod.inr_desc, Category.comp_id]
+              · rw [Fin.lastCases_castSucc, Category.assoc, biprod.inl_desc, biproduct.ι_desc, Category.comp_id] }
+        let e3 : S₁.X₃ ⊞ S₂.X₃ ≅ ⨁ Fs :=
+          biprod.mapIso (eqToIso hS₁3) (eqToIso hS₂3) ≪≫ e
+        have hBip0 : biprod.map S₁.f S₂.f ≫ biprod.map S₁.g S₂.g = 0 := by
+          apply biprod.hom_ext'
+          · rw [biprod.inl_map_assoc, biprod.inl_map, S₁.zero_assoc, Limits.zero_comp, Limits.comp_zero]
+          · rw [biprod.inr_map_assoc, biprod.inr_map, S₂.zero_assoc, Limits.zero_comp, Limits.comp_zero]
+        let SB : ShortComplex (RightMod Λ) :=
+          ShortComplex.mk (biprod.map S₁.f S₂.f) (biprod.map S₁.g S₂.g ≫ e3.hom) (by
+            rw [← Category.assoc, hBip0, Limits.zero_comp])
+        have hBipSE : (ShortComplex.mk (biprod.map S₁.f S₂.f) (biprod.map S₁.g S₂.g) hBip0).ShortExact := by
+          rw [shortExact_iff_fg]
+          have hs1 := (shortExact_iff_fg S₁).mp hS₁
+          have hs2 := (shortExact_iff_fg S₂).mp hS₂
+          refine ⟨?_, ?_, ?_⟩
+          · intro x y h
+            have h1 := congrArg (fun φ : S₁.X₁ ⊞ S₂.X₁ ⟶ S₁.X₂ => φ.hom.hom (x - y))
+              (biprod.map_fst S₁.f S₂.f)
+            have h2 := congrArg (fun φ : S₁.X₁ ⊞ S₂.X₁ ⟶ S₂.X₂ => φ.hom.hom (x - y))
+              (biprod.map_snd S₁.f S₂.f)
+            have hsub : (biprod.map S₁.f S₂.f).hom.hom (x - y) = 0 := by rw [map_sub, h, sub_self]
+            change (biprod.fst (X := S₁.X₂) (Y := S₂.X₂)).hom.hom ((biprod.map S₁.f S₂.f).hom.hom (x - y)) =
+              S₁.f.hom.hom ((biprod.fst (X := S₁.X₁) (Y := S₂.X₁)).hom.hom (x - y)) at h1
+            change (biprod.snd (X := S₁.X₂) (Y := S₂.X₂)).hom.hom ((biprod.map S₁.f S₂.f).hom.hom (x - y)) =
+              S₂.f.hom.hom ((biprod.snd (X := S₁.X₁) (Y := S₂.X₁)).hom.hom (x - y)) at h2
+            rw [hsub, map_zero] at h1 h2
+            have hx1 : (biprod.fst (X := S₁.X₁) (Y := S₂.X₁)).hom.hom (x - y) = 0 :=
+              hs1.1 (h1.symm.trans (map_zero _).symm)
+            have hx2 : (biprod.snd (X := S₁.X₁) (Y := S₂.X₁)).hom.hom (x - y) = 0 :=
+              hs2.1 (h2.symm.trans (map_zero _).symm)
+            have htot := congrArg (fun φ : S₁.X₁ ⊞ S₂.X₁ ⟶ S₁.X₁ ⊞ S₂.X₁ => φ.hom.hom (x - y))
+              (biprod.total (X := S₁.X₁) (Y := S₂.X₁))
+            change (biprod.inl (X := S₁.X₁) (Y := S₂.X₁)).hom.hom
+                ((biprod.fst (X := S₁.X₁) (Y := S₂.X₁)).hom.hom (x - y)) +
+              (biprod.inr (X := S₁.X₁) (Y := S₂.X₁)).hom.hom
+                ((biprod.snd (X := S₁.X₁) (Y := S₂.X₁)).hom.hom (x - y)) = x - y at htot
+            rw [hx1, hx2, map_zero, map_zero, add_zero] at htot
+            exact sub_eq_zero.mp htot.symm
+          · intro z
+            obtain ⟨u₁, hu₁⟩ := hs1.2.1 ((biprod.fst (X := S₁.X₃) (Y := S₂.X₃)).hom.hom z)
+            obtain ⟨u₂, hu₂⟩ := hs2.2.1 ((biprod.snd (X := S₁.X₃) (Y := S₂.X₃)).hom.hom z)
+            refine ⟨(biprod.inl (X := S₁.X₂) (Y := S₂.X₂)).hom.hom u₁ +
+                (biprod.inr (X := S₁.X₂) (Y := S₂.X₂)).hom.hom u₂, ?_⟩
+            rw [map_add]
+            have h1 := congrArg (fun φ : S₁.X₂ ⟶ S₁.X₃ ⊞ S₂.X₃ => φ.hom.hom u₁) (biprod.inl_map S₁.g S₂.g)
+            have h2 := congrArg (fun φ : S₂.X₂ ⟶ S₁.X₃ ⊞ S₂.X₃ => φ.hom.hom u₂) (biprod.inr_map S₁.g S₂.g)
+            change (biprod.map S₁.g S₂.g).hom.hom ((biprod.inl (X := S₁.X₂) (Y := S₂.X₂)).hom.hom u₁) =
+              (biprod.inl (X := S₁.X₃) (Y := S₂.X₃)).hom.hom (S₁.g.hom.hom u₁) at h1
+            change (biprod.map S₁.g S₂.g).hom.hom ((biprod.inr (X := S₁.X₂) (Y := S₂.X₂)).hom.hom u₂) =
+              (biprod.inr (X := S₁.X₃) (Y := S₂.X₃)).hom.hom (S₂.g.hom.hom u₂) at h2
+            rw [h1, h2, hu₁, hu₂]
+            exact congrArg (fun φ : S₁.X₃ ⊞ S₂.X₃ ⟶ S₁.X₃ ⊞ S₂.X₃ => φ.hom.hom z)
+              (biprod.total (X := S₁.X₃) (Y := S₂.X₃))
+          · intro w hw
+            have h1 := congrArg (fun φ : S₁.X₂ ⊞ S₂.X₂ ⟶ S₁.X₃ => φ.hom.hom w) (biprod.map_fst S₁.g S₂.g)
+            have h2 := congrArg (fun φ : S₁.X₂ ⊞ S₂.X₂ ⟶ S₂.X₃ => φ.hom.hom w) (biprod.map_snd S₁.g S₂.g)
+            change (biprod.fst (X := S₁.X₃) (Y := S₂.X₃)).hom.hom ((biprod.map S₁.g S₂.g).hom.hom w) =
+              S₁.g.hom.hom ((biprod.fst (X := S₁.X₂) (Y := S₂.X₂)).hom.hom w) at h1
+            change (biprod.snd (X := S₁.X₃) (Y := S₂.X₃)).hom.hom ((biprod.map S₁.g S₂.g).hom.hom w) =
+              S₂.g.hom.hom ((biprod.snd (X := S₁.X₂) (Y := S₂.X₂)).hom.hom w) at h2
+            rw [hw, map_zero] at h1 h2
+            obtain ⟨a₁, ha₁⟩ := hs1.2.2 _ h1.symm
+            obtain ⟨a₂, ha₂⟩ := hs2.2.2 _ h2.symm
+            refine ⟨(biprod.inl (X := S₁.X₁) (Y := S₂.X₁)).hom.hom a₁ +
+                (biprod.inr (X := S₁.X₁) (Y := S₂.X₁)).hom.hom a₂, ?_⟩
+            rw [map_add]
+            have hf1 := congrArg (fun φ : S₁.X₁ ⟶ S₁.X₂ ⊞ S₂.X₂ => φ.hom.hom a₁) (biprod.inl_map S₁.f S₂.f)
+            have hf2 := congrArg (fun φ : S₂.X₁ ⟶ S₁.X₂ ⊞ S₂.X₂ => φ.hom.hom a₂) (biprod.inr_map S₁.f S₂.f)
+            change (biprod.map S₁.f S₂.f).hom.hom ((biprod.inl (X := S₁.X₁) (Y := S₂.X₁)).hom.hom a₁) =
+              (biprod.inl (X := S₁.X₂) (Y := S₂.X₂)).hom.hom (S₁.f.hom.hom a₁) at hf1
+            change (biprod.map S₁.f S₂.f).hom.hom ((biprod.inr (X := S₁.X₁) (Y := S₂.X₁)).hom.hom a₂) =
+              (biprod.inr (X := S₁.X₂) (Y := S₂.X₂)).hom.hom (S₂.f.hom.hom a₂) at hf2
+            rw [hf1, hf2, ha₁, ha₂]
+            exact congrArg (fun φ : S₁.X₂ ⊞ S₂.X₂ ⟶ S₁.X₂ ⊞ S₂.X₂ => φ.hom.hom w)
+              (biprod.total (X := S₁.X₂) (Y := S₂.X₂))
+        have hIsoB : ShortComplex.mk (biprod.map S₁.f S₂.f) (biprod.map S₁.g S₂.g) hBip0 ≅ SB :=
+          ShortComplex.isoMk (Iso.refl _) (Iso.refl _) e3 (by simp [SB]) (by simp [SB])
+        have hOrth1 : 𝒳.positiveExtRightOrthogonal.{u + 1} (S₁.X₁ ⊞ S₂.X₁) :=
+          𝒳.positiveExtRightOrthogonal.prop_X₂_of_shortExact
+            (ShortComplex.Splitting.shortExact
+              (ShortComplex.Splitting.ofHasBinaryBiproduct S₁.X₁ S₂.X₁)) hS₁1 hS₂1
+        exact ⟨SB, ShortComplex.shortExact_of_iso hIsoB hBipSE, rfl, biprod_mem_inAdd hS₁2 hS₂2, hOrth1⟩
+    obtain ⟨SB, hSB, hSB3, hSB2, hSB1⟩ := hBipSum m Cs hCs_approx
+    let SM : ShortComplex (RightMod Λ) :=
+      ShortComplex.mk SB.f (SB.g ≫ eqToHom hSB3 ≫ eM.inv)
+        (by rw [← Category.assoc, ← Category.assoc, SB.zero, Limits.zero_comp, Limits.zero_comp])
+    have hIsoM : SB ≅ SM := ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (eqToIso hSB3 ≪≫ eM.symm)
+      (by simp [SM]) (by simp [SM])
+    exact ⟨SM, ShortComplex.shortExact_of_iso hIsoM hSB, rfl, hSB2, hSB1⟩
+  have hInd_ann : ∀ (ℓ : ℕ) (M : RightMod Λ), annPowRadProp Λᵐᵒᵖ ℓ M →
+      ∃ (Sc : ShortComplex (RightMod Λ)), Sc.ShortExact ∧ Sc.X₃ = M ∧ HasModFiltration T ℓ Sc.X₂ ∧
+        𝒳.positiveExtRightOrthogonal.{u + 1} Sc.X₁ := by
+    intro ℓ
+    induction ℓ with
+    | zero =>
+      intro M hM
+      have hM0 : IsZero M := by
+        rw [IsZero.iff_id_eq_zero]; ext x
+        have h1 : (1 : Λᵐᵒᵖ) ∈ (Ring.jacobson Λᵐᵒᵖ) ^ 0 := by
+          rw [Submodule.pow_zero, Ideal.one_eq_top]; trivial
+        have hx := hM 1 h1 x
+        rwa [one_smul] at hx
+      have h0eq : ∀ x : (0 : RightMod Λ).obj, x = 0 := fun x =>
+        congrArg (fun φ : (0 : RightMod Λ) ⟶ 0 => φ.hom.hom x) ((isZero_zero _).eq_of_src (𝟙 0) 0)
+      let eZ : (0 : RightMod Λ) ≅ M := (isZero_zero _).iso hM0
+      let S0 : ShortComplex (RightMod Λ) :=
+        ShortComplex.mk (0 : (0 : RightMod Λ) ⟶ 0) (0 : (0 : RightMod Λ) ⟶ 0) (by simp)
+      have hS0 : S0.ShortExact := by
+        rw [shortExact_iff_fg]
+        exact ⟨fun a b _ => (h0eq a).trans (h0eq b).symm,
+               fun z => ⟨0, (h0eq _).trans (h0eq z).symm⟩,
+               fun w _ => ⟨0, (h0eq _).trans (h0eq w).symm⟩⟩
+      let SM : ShortComplex (RightMod Λ) :=
+        ShortComplex.mk (0 : (0 : RightMod Λ) ⟶ 0) (0 ≫ eZ.hom) (by simp)
+      have hIso : S0 ≅ SM := ShortComplex.isoMk (Iso.refl _) (Iso.refl _) eZ (by simp [S0, SM]) (by simp [S0, SM])
+      exact ⟨SM, ShortComplex.shortExact_of_iso hIso hS0, rfl, isZero_zero _,
+        𝒳.positiveExtRightOrthogonal.prop_of_isZero (isZero_zero _)⟩
+    | succ ℓ ih =>
+      intro M hM
+      have hRadAnn : annPowRadProp Λᵐᵒᵖ ℓ (radObj M) := by
+        intro a ha ⟨x, hx⟩
+        apply Subtype.ext
+        change a • x = 0
+        have hx' : x ∈ Ring.jacobson Λᵐᵒᵖ • (⊤ : Submodule Λᵐᵒᵖ M.obj) := hx
+        refine Submodule.smul_induction_on hx' ?_ ?_
+        · intro r hr m _
+          have har : a * r ∈ (Ring.jacobson Λᵐᵒᵖ) ^ (ℓ + 1) := by
+            rw [Submodule.pow_succ]
+            exact Ideal.mul_mem_mul ha hr
+          rw [← mul_smul]
+          exact hM (a * r) har m
+        · intro y₁ y₂ h₁ h₂
+          rw [smul_add, h₁, h₂, add_zero]
+      obtain ⟨SA, hSA, hSA3, hSA_filt, hSA_orth⟩ := ih (radObj M) hRadAnn
+      obtain ⟨SC, hSC, hSC3, hSC_add, hSC_orth⟩ := hSS_approx (topObj M) (isSemisimple_top M)
+      have hUA_mem : 𝒳 SA.X₂ := mem_of_hasModFiltration hRes.1 hT_mem hSA_filt
+      have hUC_mem : 𝒳 SC.X₂ := by
+        obtain ⟨n, ⟨rC⟩⟩ := hSC_add
+        have hPow : ∀ t : ℕ, 𝒳 (finPower T t) := by
+          intro t; induction t with
+          | zero => exact 𝒳.prop_of_isZero (isZero_zero _)
+          | succ t iht =>
+            exact 𝒳.prop_X₂_of_shortExact
+              (ShortComplex.Splitting.shortExact
+                (ShortComplex.Splitting.ofHasBinaryBiproduct (finPower T t) T)) iht hT_mem
+        exact 𝒳.prop_of_retract rC (hPow n)
+      obtain ⟨SU, SB, hSU, hSU1, hSU3, hSB, hSB2, hSB3, hSB_orth⟩ :=
+        special_approx_horseshoe hRes (radShortComplex_shortExact M)
+          hSA hSC hSA3 hSC3 hUA_mem hUC_mem hSA_orth hSC_orth
+      refine ⟨SB, hSB, hSB3, ?_, hSB_orth⟩
+      rw [hSB2]
+      exact ⟨SU, hSU, hSU1.symm ▸ hSA_filt, rfl, hSU3.symm ▸ hSC_add⟩
+  have hd_ann : ∀ M : RightMod Λ, annPowRadProp Λᵐᵒᵖ (loewyLength Λᵐᵒᵖ) M := fun M a ha x => by
+    rw [jacobson_pow_loewyLength_eq_zero Λᵐᵒᵖ, Ideal.zero_eq_bot, Submodule.mem_bot] at ha
+    rw [ha, zero_smul]
+  refine ⟨hT_mem, fun X hX => ?_⟩
+  obtain ⟨SX, hSX, hSX3, hSX_filt, hSX_orth⟩ := hInd_ann (loewyLength Λᵐᵒᵖ) X (hd_ann X)
+  have hOrth1 : 𝒳.extRightOrthogonal.{u + 1} 1 SX.X₁ := by
+    rw [𝒳.extRightOrthogonal_one_eq_positiveExtRightOrthogonal]; exact hSX_orth
+  obtain ⟨s, hs⟩ := lift_of_extRightOrthogonal_one hOrth1 hSX rfl hX (eqToHom hSX3.symm)
+  let rX : Retract X SX.X₂ :=
+    { i := s
+      r := SX.g ≫ eqToHom hSX3
+      retract := by rw [← Category.assoc, hs, eqToHom_trans, eqToHom_refl] }
+  exact ⟨SX.X₂, ⟨rX⟩, hSX_filt⟩
+
+/-- **Theorem 2.4 ("moreover")**: When `ℰ` is nonzero and satisfies the equivalent conditions of
+Theorem 2.4, for any complete pairwise non-isomorphic family of simple right `(End P)`-modules
+`S : Fin |End P| → RightMod (End P)` (one per isomorphism class), there exist minimal right
+`MoritaImage P`-approximations `Xj j → S j` and an object `T : C` with
+`(moritaFunctor k P).obj T ≅ ⨁ Xj` such that every `X : C` is a direct summand of an object
+admitting an admissible `T`-filtration of exact length `d = loewyLength (End P)ᵐᵒᵖ ≥ 1`. -/
+theorem dualizingCharacterizations_moreover
+    {C : Type v} [Category.{u} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+    [EssentiallySmall.{u} C] [IsIdempotentComplete C] [Linear k C]
+    [∀ X Y : C, Module.Finite k (X ⟶ Y)]
+    (E : Statement.ExactStructure C) (P : C)
+    (hGen : IsProjectiveGenerator E P)
+    (hNonzero : ∃ X : C, ¬ IsZero X)
+    (hDual : IsDualizingVariety k C) :
+    have : Module.Finite k (End P) := module_finite_end_cat P
+    have : Module.Finite k (End P)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End P))
+    letI : IsNoetherianRing (End P)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End P)ᵐᵒᵖ
+    letI : IsArtinianRing (End P)ᵐᵒᵖ := isArtinian_of_tower k inferInstance
+    let r := Nat.card (SimpleClasses (End P))
+    1 ≤ loewyLength (End P)ᵐᵒᵖ ∧
+    ∃ (S : Fin r → RightMod (End P)),
+      (∀ j, Simple (S j)) ∧
+      (∀ {i j}, i ≠ j → IsEmpty (S i ≅ S j)) ∧
+      (∀ M : RightMod (End P), Simple M → ∃ j, Nonempty (M ≅ S j)) ∧
+      (∀ j, ∃ (X : RightMod (End P)) (f : X ⟶ S j),
+        Statement.IsRightApproximation (MoritaImage P) f ∧ TauCeti.IsRightMinimal f) ∧
+      ∀ (Xj : Fin r → RightMod (End P)) (fj : ∀ j, Xj j ⟶ S j),
+        (∀ j, Statement.IsRightApproximation (MoritaImage P) (fj j)) →
+        (∀ j, TauCeti.IsRightMinimal (fj j)) →
+        ∃ T : C, Nonempty ((moritaFunctor k P).obj T ≅ ⨁ Xj) ∧
+          ∀ X : C, ∃ Y : C, Nonempty (Retract X Y) ∧
+            HasAdmissibleFiltration E T (loewyLength (End P)ᵐᵒᵖ) Y := by
+  have : Module.Finite k (End P) := module_finite_end_cat P
+  have : Module.Finite k (End P)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End P))
+  let : IsNoetherianRing (End P)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End P)ᵐᵒᵖ
+  have : IsArtinianRing (End P)ᵐᵒᵖ := isArtinian_of_tower k inferInstance
+  let 𝒳 : ObjectProperty (RightMod (End P)) := MoritaImage P
+  have hMor := moritaImage_isResolving_and_reflects (k := k) E hGen
+  have hRes : IsResolving 𝒳 := hMor.1
+  have : 𝒳.IsClosedUnderIsomorphisms := hRes.1.1
+  have : 𝒳.ContainsZero := hRes.1.2.1
+  have : 𝒳.IsClosedUnderExtensions := hRes.1.2.2.1
+  have : 𝒳.IsStableUnderRetracts := hRes.1.2.2.2
+  have : 𝒳.IsClosedUnderBinaryProducts :=
+    ((TauCeti.ExactStructure.isExtensionClosed_abelian_iff 𝒳).mpr hRes.1.2.2.1).isClosedUnderBinaryProducts
+  let : Linear k 𝒳.FullSubcategory := linearFullSubcategoryRightMod (k := k) 𝒳
+  let eqv := moritaEquiv (k := k) E hGen
+  have : eqv.functor.Additive := moritaEquiv_functor_additive E hGen
+  -- 1. `loewyLength (End P)ᵐᵒᵖ ≥ 1` because `C` is nonzero (so `P` is nonzero, hence `1 ≠ 0` in `(End P)ᵐᵒᵖ`).
+  have hd_ge : 1 ≤ loewyLength (End P)ᵐᵒᵖ := by
+    by_contra hlt
+    have h0 : loewyLength (End P)ᵐᵒᵖ = 0 := by omega
+    have hpow := jacobson_pow_loewyLength_eq_zero (End P)ᵐᵒᵖ
+    rw [h0, Submodule.pow_zero, Ideal.one_eq_top] at hpow
+    have h10 : (1 : (End P)ᵐᵒᵖ) = 0 := by
+      have h1mem : (1 : (End P)ᵐᵒᵖ) ∈ (0 : Ideal (End P)ᵐᵒᵖ) := hpow ▸ Submodule.mem_top
+      exact Ideal.mem_bot.mp h1mem
+    have hP0 : IsZero P := (IsZero.iff_id_eq_zero P).mpr (congrArg (fun x : (End P)ᵐᵒᵖ => x.unop.asHom) h10)
+    obtain ⟨X, hX⟩ := hNonzero
+    obtain ⟨Q, p, ⟨n, ⟨rQ⟩⟩, K, i, hip, hConf⟩ := hGen.2 X
+    have hPow0 : ∀ m : ℕ, IsZero (finPower P m) := by
+      intro m; induction m with
+      | zero => exact isZero_zero C
+      | succ m ih =>
+        rw [IsZero.iff_id_eq_zero]; apply biprod.hom_ext'
+        · exact ih.eq_of_src _ _
+        · exact hP0.eq_of_src _ _
+    have hQ0 : IsZero Q := by
+      rw [IsZero.iff_id_eq_zero]
+      calc 𝟙 Q = rQ.i ≫ rQ.r := rQ.retract.symm
+        _ = 0 := by rw [(hPow0 n).eq_of_tgt rQ.i 0, Limits.zero_comp]
+    have : Epi p := ((exactStructureToTauCeti E).isKernelCokernelPair _ hConf).epi_g
+    exact hX ((IsZero.iff_id_eq_zero X).mpr ((cancel_epi p).mp (by
+      rw [Category.comp_id, Limits.comp_zero]; exact hQ0.eq_of_src _ _)))
+  -- 2. Enumerate the finitely many distinct isomorphism classes of simple right `(End P)`-modules.
+  obtain ⟨_, _, hFinS, _, _⟩ := morita_proj_simple_card_eq (k := k) E hGen
+  have : Finite (SimpleClasses (End P)) := hFinS
+  let : Fintype (SimpleClasses (End P)) := Fintype.ofFinite _
+  let eFin : SimpleClasses (End P) ≃ Fin (Nat.card (SimpleClasses (End P))) :=
+    Fintype.equivFinOfCardEq (Nat.card_eq_fintype_card (α := SimpleClasses (End P))).symm
+  let S : Fin (Nat.card (SimpleClasses (End P))) → RightMod (End P) :=
+    fun j => (eFin.symm j).2.choose
+  have hS_simp : ∀ j, Simple (S j) := fun j => (eFin.symm j).2.choose_spec.2
+  have hS_cls : ∀ j, isoClassOf (S j) = (eFin.symm j).1 := fun j => (eFin.symm j).2.choose_spec.1
+  have hS_neq : ∀ {i j}, i ≠ j → IsEmpty (S i ≅ S j) := fun {i j} hne =>
+    ⟨fun e => hne (eFin.symm.injective (Subtype.ext ((hS_cls i).symm.trans
+      ((isoClassOf_eq_iff.mpr ⟨e⟩).trans (hS_cls j)))))⟩
+  have hS_cover : ∀ M : RightMod (End P), Simple M →
+      ∃ j, Nonempty (M ≅ S j) := fun M hM => by
+    let c : SimpleClasses (End P) := ⟨isoClassOf M, ⟨M, rfl, hM⟩⟩
+    refine ⟨eFin c, ?_⟩
+    have hc : (eFin.symm (eFin c)).1 = isoClassOf M := congrArg Subtype.val (eFin.symm_apply_apply c)
+    exact isoClassOf_eq_iff.mp (hc.symm.trans (hS_cls (eFin c)).symm)
+  have hCF : Statement.IsContravariantlyFinite 𝒳 := by
+    have : eqv.functor.Linear k :=
+      { map_smul := fun {X Y} f c => by
+          apply ObjectProperty.hom_ext
+          change (moritaFunctor k P).map (c • f) = c • (moritaFunctor k P).map f
+          apply FGModuleCat.hom_ext; apply LinearMap.ext; intro u; apply MoritaHom.ext
+          change u.val ≫ (c • f) = (c • 𝟙 P) ≫ (u.val ≫ f)
+          rw [Linear.comp_smul, Linear.smul_comp, Category.id_comp] }
+    have hDual𝒳 : IsDualizingVariety k 𝒳.FullSubcategory :=
+      (isDualizingVariety_iff_of_linearEquiv (k := k) eqv).mp hDual
+    have hΛ_mem : 𝒳 (FGModuleCat.of (End P)ᵐᵒᵖ (End P)ᵐᵒᵖ) :=
+      hRes.2.1 _ (fgModuleCat_projective_of_module_projective _)
+    exact isContravariantlyFinite_of_isDualizingVariety (k := k) hΛ_mem hDual𝒳
+  have hMinExists : ∀ j, ∃ (X : RightMod (End P)) (f : X ⟶ S j),
+      Statement.IsRightApproximation 𝒳 f ∧ TauCeti.IsRightMinimal f := fun j => by
+    obtain ⟨U₀, f₀, hf₀⟩ := hCF (S j)
+    obtain ⟨X, rX, _, ha, hmin⟩ := FGModuleCat.exists_isRightApproximation_isRightMinimal
+      ((isRightApproximation_iff_tauCeti 𝒳 f₀).mp hf₀) (TauCeti.isFiniteLength_of_finite (End P)ᵐᵒᵖ U₀)
+    exact ⟨X, rX.i ≫ f₀, (isRightApproximation_iff_tauCeti 𝒳 (rX.i ≫ f₀)).mpr ha, hmin⟩
+  refine ⟨hd_ge, S, hS_simp, hS_neq, hS_cover, hMinExists, fun Xj fj hApprox hMin => ?_⟩
+  obtain ⟨hTmod, hFilt⟩ := exists_filtration_of_minimal_simple_family k hRes S hS_cover Xj fj hApprox hMin
+  let Tmod : RightMod (End P) := ⨁ Xj
+  let T : C := eqv.inverse.obj ⟨Tmod, hTmod⟩
+  have hET : (moritaFunctor k P).obj T ≅ Tmod :=
+    𝒳.ι.mapIso (eqv.counitIso.app ⟨Tmod, hTmod⟩)
+  have hTransFilt : ∀ (m : ℕ) (Z : RightMod (End P)) (hZ : 𝒳 Z),
+      HasModFiltration Tmod m Z → HasAdmissibleFiltration E T m (eqv.inverse.obj ⟨Z, hZ⟩) := by
+    intro m
+    induction m with
+    | zero =>
+      intro Z hZ hZero
+      exact eqv.inverse.map_isZero (show IsZero (⟨Z, hZ⟩ : 𝒳.FullSubcategory) from by
+        rw [IsZero.iff_id_eq_zero]; apply ObjectProperty.hom_ext
+        exact (IsZero.iff_id_eq_zero Z).mp hZero)
+    | succ m ihm =>
+      rintro Z hZ ⟨Sc, hSc, h1, rfl, h3⟩
+      have hX1 : 𝒳 Sc.X₁ := mem_of_hasModFiltration hRes.1 hTmod h1
+      have hX3 : 𝒳 Sc.X₃ := by
+        obtain ⟨n, ⟨r3⟩⟩ := h3
+        have hPow : ∀ t, 𝒳 (finPower Tmod t) := by
+          intro t; induction t with
+          | zero => exact 𝒳.prop_of_isZero (isZero_zero _)
+          | succ t iht =>
+            exact 𝒳.prop_X₂_of_shortExact
+              (ShortComplex.Splitting.shortExact
+                (ShortComplex.Splitting.ofHasBinaryBiproduct _ _)) iht hTmod
+        exact 𝒳.prop_of_retract r3 (hPow n)
+      let Ssub : ShortComplex 𝒳.FullSubcategory :=
+        ShortComplex.mk (ObjectProperty.homMk Sc.f : (⟨Sc.X₁, hX1⟩ : 𝒳.FullSubcategory) ⟶ ⟨Sc.X₂, hZ⟩)
+          (ObjectProperty.homMk Sc.g : (⟨Sc.X₂, hZ⟩ : 𝒳.FullSubcategory) ⟶ ⟨Sc.X₃, hX3⟩)
+          (by apply ObjectProperty.hom_ext; exact Sc.zero)
+      let SC : ShortComplex C := Ssub.map eqv.inverse
+      have hSC_conf : E.Conflation SC := by
+        rw [hMor.2]
+        have hIso : ((SC.map eqv.functor).map 𝒳.ι) ≅ Sc :=
+          ShortComplex.isoMk
+            (𝒳.ι.mapIso (eqv.counitIso.app ⟨Sc.X₁, hX1⟩))
+            (𝒳.ι.mapIso (eqv.counitIso.app ⟨Sc.X₂, hZ⟩))
+            (𝒳.ι.mapIso (eqv.counitIso.app ⟨Sc.X₃, hX3⟩))
+            (by
+              have hn := congrArg (fun τ => τ.hom)
+                (eqv.counitIso.hom.naturality (ObjectProperty.homMk Sc.f :
+                  (⟨Sc.X₁, hX1⟩ : 𝒳.FullSubcategory) ⟶ ⟨Sc.X₂, hZ⟩))
+              exact hn.symm)
+            (by
+              have hn := congrArg (fun τ => τ.hom)
+                (eqv.counitIso.hom.naturality (ObjectProperty.homMk Sc.g :
+                  (⟨Sc.X₂, hZ⟩ : 𝒳.FullSubcategory) ⟶ ⟨Sc.X₃, hX3⟩))
+              exact hn.symm)
+        exact ShortComplex.shortExact_of_iso hIso.symm hSc
+      have hInAddT : InAdd T (eqv.inverse.obj ⟨Sc.X₃, hX3⟩) := by
+        obtain ⟨n, ⟨r3⟩⟩ := h3
+        have hPowIso : ∀ t : ℕ, ∃ (hPt : 𝒳 (finPower Tmod t)),
+            Nonempty (eqv.inverse.obj ⟨finPower Tmod t, hPt⟩ ≅ finPower T t) := by
+          intro t
+          induction t with
+          | zero =>
+            refine ⟨𝒳.prop_of_isZero (isZero_zero _),
+              ⟨(eqv.inverse.map_isZero (show IsZero (⟨0, _⟩ : 𝒳.FullSubcategory) from by
+                rw [IsZero.iff_id_eq_zero]; apply ObjectProperty.hom_ext; simp)).iso (isZero_zero C)⟩⟩
+          | succ t iht =>
+            obtain ⟨hPt, ⟨ePt⟩⟩ := iht
+            have hSucc : 𝒳 (finPower Tmod t ⊞ Tmod) :=
+              𝒳.prop_X₂_of_shortExact
+                (ShortComplex.Splitting.shortExact
+                  (ShortComplex.Splitting.ofHasBinaryBiproduct _ _)) hPt hTmod
+            let eBipSub : (⟨finPower Tmod t ⊞ Tmod, hSucc⟩ : 𝒳.FullSubcategory) ≅
+                ⟨finPower Tmod t, hPt⟩ ⊞ ⟨Tmod, hTmod⟩ :=
+              { hom := biprod.lift (ObjectProperty.homMk biprod.fst) (ObjectProperty.homMk biprod.snd)
+                inv := biprod.desc (ObjectProperty.homMk biprod.inl) (ObjectProperty.homMk biprod.inr)
+                hom_inv_id := by
+                  rw [biprod.lift_desc]; apply ObjectProperty.hom_ext
+                  change biprod.fst ≫ biprod.inl + biprod.snd ≫ biprod.inr = 𝟙 _
+                  exact biprod.total
+                inv_hom_id := by
+                  apply biprod.hom_ext'
+                  · rw [biprod.inl_desc_assoc]; apply biprod.hom_ext
+                    · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inl_fst]
+                      apply ObjectProperty.hom_ext; exact biprod.inl_fst
+                    · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inl_snd]
+                      apply ObjectProperty.hom_ext; exact biprod.inl_snd
+                  · rw [biprod.inr_desc_assoc]; apply biprod.hom_ext
+                    · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inr_fst]
+                      apply ObjectProperty.hom_ext; exact biprod.inr_fst
+                    · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inr_snd]
+                      apply ObjectProperty.hom_ext; exact biprod.inr_snd }
+            let eInvBip : eqv.inverse.obj (⟨finPower Tmod t, hPt⟩ ⊞ ⟨Tmod, hTmod⟩) ≅
+                eqv.inverse.obj ⟨finPower Tmod t, hPt⟩ ⊞ eqv.inverse.obj ⟨Tmod, hTmod⟩ :=
+              { hom := biprod.lift (eqv.inverse.map biprod.fst) (eqv.inverse.map biprod.snd)
+                inv := biprod.desc (eqv.inverse.map biprod.inl) (eqv.inverse.map biprod.inr)
+                hom_inv_id := by
+                  rw [biprod.lift_desc, ← eqv.inverse.map_comp, ← eqv.inverse.map_comp,
+                    ← eqv.inverse.map_add, biprod.total, eqv.inverse.map_id]
+                inv_hom_id := by
+                  apply biprod.hom_ext'
+                  · rw [biprod.inl_desc_assoc]; apply biprod.hom_ext
+                    · rw [Category.assoc, biprod.lift_fst, ← eqv.inverse.map_comp, biprod.inl_fst,
+                        eqv.inverse.map_id, Category.comp_id, biprod.inl_fst]
+                    · rw [Category.assoc, biprod.lift_snd, ← eqv.inverse.map_comp, biprod.inl_snd,
+                        eqv.inverse.map_zero, Category.comp_id, biprod.inl_snd]
+                  · rw [biprod.inr_desc_assoc]; apply biprod.hom_ext
+                    · rw [Category.assoc, biprod.lift_fst, ← eqv.inverse.map_comp, biprod.inr_fst,
+                        eqv.inverse.map_zero, Category.comp_id, biprod.inr_fst]
+                    · rw [Category.assoc, biprod.lift_snd, ← eqv.inverse.map_comp, biprod.inr_snd,
+                        eqv.inverse.map_id, Category.comp_id, biprod.inr_snd] }
+            exact ⟨hSucc, ⟨eqv.inverse.mapIso eBipSub ≪≫ eInvBip ≪≫ biprod.mapIso ePt (Iso.refl T)⟩⟩
+        obtain ⟨hPn, ⟨ePn⟩⟩ := hPowIso n
+        let r3C : Retract (eqv.inverse.obj ⟨Sc.X₃, hX3⟩) (finPower T n) :=
+          { i := eqv.inverse.map (ObjectProperty.homMk r3.i :
+                (⟨Sc.X₃, hX3⟩ : 𝒳.FullSubcategory) ⟶ ⟨finPower Tmod n, hPn⟩) ≫ ePn.hom
+            r := ePn.inv ≫ eqv.inverse.map (ObjectProperty.homMk r3.r :
+                (⟨finPower Tmod n, hPn⟩ : 𝒳.FullSubcategory) ⟶ ⟨Sc.X₃, hX3⟩)
+            retract := by
+              rw [Category.assoc, Iso.hom_inv_id_assoc, ← eqv.inverse.map_comp]
+              have h1 : (ObjectProperty.homMk r3.i :
+                  (⟨Sc.X₃, hX3⟩ : 𝒳.FullSubcategory) ⟶ ⟨finPower Tmod n, hPn⟩) ≫
+                  ObjectProperty.homMk r3.r = 𝟙 _ := by
+                apply ObjectProperty.hom_ext; exact r3.retract
+              rw [h1, eqv.inverse.map_id] }
+        exact ⟨n, ⟨r3C⟩⟩
+      exact ⟨eqv.inverse.obj ⟨Sc.X₁, hX1⟩, eqv.inverse.obj ⟨Sc.X₃, hX3⟩,
+        SC.f, SC.g, SC.zero, hSC_conf, ihm Sc.X₁ hX1 h1, hInAddT⟩
+  refine ⟨T, ⟨hET⟩, fun X => ?_⟩
+  obtain ⟨Ymod, ⟨rY⟩, hYfilt⟩ := hFilt ((moritaFunctor k P).obj X) (moritaFunctor_mem_moritaImage P X)
+  have hYmem : 𝒳 Ymod := mem_of_hasModFiltration hRes.1 hTmod hYfilt
+  let Y : C := eqv.inverse.obj ⟨Ymod, hYmem⟩
+  let rXY : Retract X Y :=
+    { i := (eqv.unitIso.app X).hom ≫ eqv.inverse.map (ObjectProperty.homMk rY.i :
+          eqv.functor.obj X ⟶ ⟨Ymod, hYmem⟩)
+      r := eqv.inverse.map (ObjectProperty.homMk rY.r :
+          ⟨Ymod, hYmem⟩ ⟶ eqv.functor.obj X) ≫ (eqv.unitIso.app X).inv
+      retract := by
+        rw [Category.assoc, ← Category.assoc (eqv.inverse.map _), ← eqv.inverse.map_comp]
+        have h1 : (ObjectProperty.homMk rY.i : eqv.functor.obj X ⟶ ⟨Ymod, hYmem⟩) ≫
+            ObjectProperty.homMk rY.r = 𝟙 _ := by
+          apply ObjectProperty.hom_ext; exact rY.retract
+        rw [h1, eqv.inverse.map_id, Category.id_comp, Iso.hom_inv_id] }
+  exact ⟨Y, ⟨rXY⟩, hTransFilt (loewyLength (End P)ᵐᵒᵖ) Ymod hYmem hYfilt⟩
 
 end SimpleApproxAndTheorem24
 

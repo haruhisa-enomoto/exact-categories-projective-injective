@@ -1016,17 +1016,18 @@ theorem rad_projectiveCover_shortExact [IsArtinianRing A]
     exact ⟨⟨q, hq⟩, Subtype.ext hqy⟩
   · exact ⟨⟨x, LinearMap.mem_ker.mpr (congrArg Subtype.val h0)⟩, rfl⟩
 
-/-- **Lemma 3.4 (existence of extension)**: Under Loewy length `m ≥ 2` with `J(A)^m = 0`, any
-`k`-linear additive functor `H : (addDProjProp A (m - 1)).FullSubcategory ⥤ 𝒜` which is exact on
-`𝒟 = annPowRadProp A (m - 1)` and sends radical sequences of indecomposable projectives to
-conflations extends (up to natural isomorphism on `addDProjProp`) to an exact `k`-linear functor
-`Φ : FGModuleCat A ⥤ 𝒜`. -/
-theorem extend_from_add_D_proj
+/-- **Lemma 3.4 (additive existence of extension)**: Under Loewy length `m ≥ 2` with `J(A)^m = 0`,
+any **additive** functor `H : (addDProjProp A (m - 1)).FullSubcategory ⥤ 𝒜` into an exact category
+`(𝒜, E)` (without requiring `k`-linearity) which is exact on `𝒟 = annPowRadProp A (m - 1)` and
+sends radical sequences of indecomposable projectives to conflations extends (up to natural
+isomorphism on `addDProjProp`) to an exact additive functor `Φ : FGModuleCat A ⥤ 𝒜`. -/
+theorem extend_from_add_D_proj_additive
+    (k : Type u) [Field k] {A : Type u} [Ring A] [Algebra k A] [Module.Finite k A]
     [IsArtinianRing A]
-    {𝒜 : Type*} [Category* 𝒜] [Preadditive 𝒜] [HasZeroObject 𝒜] [HasBinaryBiproducts 𝒜] [Linear k 𝒜]
+    {𝒜 : Type*} [Category* 𝒜] [Preadditive 𝒜] [HasZeroObject 𝒜] [HasBinaryBiproducts 𝒜]
     (E : TauCeti.ExactStructure 𝒜)
     {m : ℕ} (hm : 2 ≤ m) (hpow : (Ring.jacobson A) ^ m = 0)
-    (H : (addDProjProp A (m - 1)).FullSubcategory ⥤ 𝒜) [H.Additive] [H.Linear k]
+    (H : (addDProjProp A (m - 1)).FullSubcategory ⥤ 𝒜) [H.Additive]
     (hD : ∀ S : ShortComplex (FGModuleCat.{u} A), S.ShortExact →
       (h1 : annPowRadProp A (m - 1) S.X₁) → (h2 : annPowRadProp A (m - 1) S.X₂) →
       (h3 : annPowRadProp A (m - 1) S.X₃) →
@@ -1048,7 +1049,7 @@ theorem extend_from_add_D_proj
           (⟨Q, projective_mem_addDProj (m - 1) Q⟩ : (addDProjProp A (m - 1)).FullSubcategory) ⟶
           ⟨topObj Q, annPowRad_le_addDProj (m - 1) _ (topObj_mem_annPowRad (by omega) Q)⟩)
         (by apply ObjectProperty.hom_ext; exact radIncl_comp_topProj Q)).map H)) :
-    ∃ (Φ : FGModuleCat.{u} A ⥤ 𝒜) (_ : Φ.Additive) (_ : Φ.Linear k),
+    ∃ (Φ : FGModuleCat.{u} A ⥤ 𝒜) (_ : Φ.Additive),
       (∀ S : ShortComplex (FGModuleCat.{u} A), S.ShortExact → E.Conflation (S.map Φ)) ∧
       Nonempty ((addDProjProp A (m - 1)).ι ⋙ Φ ≅ H) := by
   have htop_mem : ∀ X : FGModuleCat.{u} A, annPowRadProp A (m - 1) (topObj X) :=
@@ -1185,15 +1186,6 @@ theorem extend_from_add_D_proj
         change dM M ≫ Φ_map (f + g) = dM M ≫ Φ_map f + dM M ≫ Φ_map g
         rw [hΦ_map_spec (f + g) (t₁ + t₂) (by rw [Preadditive.add_comp, Preadditive.comp_add, ht₁, ht₂]),
           hΦ_map_spec f t₁ ht₁, hΦ_map_spec g t₂ ht₂, ← Preadditive.add_comp, ← H.map_add]
-        rfl }
-  have hΦ_lin : Φ.Linear k :=
-    { map_smul := fun {M N} f c => by
-        have := hdM_epi M
-        obtain ⟨t, ht⟩ := hLift f
-        apply (cancel_epi (dM M)).mp
-        change dM M ≫ Φ_map (c • f) = dM M ≫ (c • Φ_map f)
-        rw [Linear.comp_smul, hΦ_map_spec (c • f) (c • t) (by rw [Linear.smul_comp, Linear.comp_smul, ht]),
-          hΦ_map_spec f t ht, ← Linear.smul_comp, ← H.map_smul]
         rfl }
   have hHuM_pM : ∀ M : (addDProjProp A (m - 1)).FullSubcategory,
       H.map (ObjectProperty.homMk (uM M.obj) : cKM M.obj ⟶ cQM M.obj) ≫
@@ -1367,6 +1359,86 @@ theorem extend_from_add_D_proj
         (by change 𝟙 _ ≫ Φ.map (radIncl M) = w ≫ eW.hom; rw [Category.id_comp]; exact hw_eW.symm)
         (by change eW.hom ≫ Φ.map (topProj M) = cobaseChangeπ _ hpo ≫ Φ.map (topMap (pM M)); exact hπ_eW.symm)
     exact E.conflation_of_iso isoRad hW_cobase
+  exact ⟨Φ, hΦ_add, hΦ_exact, ⟨γ⟩⟩
+
+/-- **Lemma 3.4 (`k`-linear existence of extension)**: if in addition `𝒜` and `H` are `k`-linear,
+then the exact additive extension `Φ : FGModuleCat A ⥤ 𝒜` from `extend_from_add_D_proj_additive`
+is automatically `k`-linear. -/
+theorem extend_from_add_D_proj
+    [IsArtinianRing A]
+    {𝒜 : Type*} [Category* 𝒜] [Preadditive 𝒜] [HasZeroObject 𝒜] [HasBinaryBiproducts 𝒜] [Linear k 𝒜]
+    (E : TauCeti.ExactStructure 𝒜)
+    {m : ℕ} (hm : 2 ≤ m) (hpow : (Ring.jacobson A) ^ m = 0)
+    (H : (addDProjProp A (m - 1)).FullSubcategory ⥤ 𝒜) [H.Additive] [H.Linear k]
+    (hD : ∀ S : ShortComplex (FGModuleCat.{u} A), S.ShortExact →
+      (h1 : annPowRadProp A (m - 1) S.X₁) → (h2 : annPowRadProp A (m - 1) S.X₂) →
+      (h3 : annPowRadProp A (m - 1) S.X₃) →
+      E.Conflation ((ShortComplex.mk
+        (ObjectProperty.homMk S.f : (⟨S.X₁, annPowRad_le_addDProj (m - 1) _ h1⟩ :
+            (addDProjProp A (m - 1)).FullSubcategory) ⟶
+          ⟨S.X₂, annPowRad_le_addDProj (m - 1) _ h2⟩)
+        (ObjectProperty.homMk S.g : (⟨S.X₂, annPowRad_le_addDProj (m - 1) _ h2⟩ :
+            (addDProjProp A (m - 1)).FullSubcategory) ⟶
+          ⟨S.X₃, annPowRad_le_addDProj (m - 1) _ h3⟩)
+        (by apply ObjectProperty.hom_ext; exact S.zero)).map H))
+    (hQ : ∀ (Q : FGModuleCat.{u} A) [Projective Q], Indecomposable Q →
+      E.Conflation ((ShortComplex.mk
+        (ObjectProperty.homMk (radIncl Q) :
+          (⟨radObj Q, annPowRad_le_addDProj (m - 1) _ (radObj_mem_annPowRad A hm hpow Q)⟩ :
+            (addDProjProp A (m - 1)).FullSubcategory) ⟶
+          ⟨Q, projective_mem_addDProj (m - 1) Q⟩)
+        (ObjectProperty.homMk (topProj Q) :
+          (⟨Q, projective_mem_addDProj (m - 1) Q⟩ : (addDProjProp A (m - 1)).FullSubcategory) ⟶
+          ⟨topObj Q, annPowRad_le_addDProj (m - 1) _ (topObj_mem_annPowRad (by omega) Q)⟩)
+        (by apply ObjectProperty.hom_ext; exact radIncl_comp_topProj Q)).map H)) :
+    ∃ (Φ : FGModuleCat.{u} A ⥤ 𝒜) (_ : Φ.Additive) (_ : Φ.Linear k),
+      (∀ S : ShortComplex (FGModuleCat.{u} A), S.ShortExact → E.Conflation (S.map Φ)) ∧
+      Nonempty ((addDProjProp A (m - 1)).ι ⋙ Φ ≅ H) := by
+  obtain ⟨Φ, hΦ_add, hΦ_exact, ⟨γ⟩⟩ := extend_from_add_D_proj_additive k E hm hpow H hD hQ
+  have hΦ_lin : Φ.Linear k :=
+    { map_smul := fun {M N} f c => by
+        obtain ⟨Q_M, p_M, hQM_proj, hQM_epi, _, _⟩ := exists_projectiveCover_fg M
+        obtain ⟨Q_N, p_N, hQN_proj, hQN_epi, _, _⟩ := exists_projectiveCover_fg N
+        have : Projective Q_M := hQM_proj
+        have : Epi p_M := hQM_epi
+        have : Epi p_N := hQN_epi
+        let cQM : (addDProjProp A (m - 1)).FullSubcategory := ⟨Q_M, projective_mem_addDProj (m - 1) Q_M⟩
+        let cQN : (addDProjProp A (m - 1)).FullSubcategory := ⟨Q_N, projective_mem_addDProj (m - 1) Q_N⟩
+        have : Module.Finite A (LinearMap.ker p_M.hom.hom) := finite_submodule _
+        let K_M : FGModuleCat.{u} A := FGModuleCat.of A (LinearMap.ker p_M.hom.hom)
+        let u_M : K_M ⟶ Q_M := FGModuleCat.ofHom (LinearMap.ker p_M.hom.hom).subtype
+        have hu_p : u_M ≫ p_M = 0 := by ext ⟨x, hx⟩; exact LinearMap.mem_ker.mp hx
+        have hSE_M : (ShortComplex.mk u_M p_M hu_p).ShortExact := by
+          rw [shortExact_iff_fg]
+          exact ⟨fun a b h => Subtype.ext h, surjective_of_epi_fg p_M,
+            fun x hx => ⟨⟨x, LinearMap.mem_ker.mpr hx⟩, rfl⟩⟩
+        have : Epi (Φ.map p_M) := (E.isKernelCokernelPair _ (hΦ_exact _ hSE_M)).epi_g
+        let t : Q_M ⟶ Q_N := Projective.factorThru (p_M ≫ f) p_N
+        have ht : t ≫ p_N = p_M ≫ f := Projective.factorThru_comp (p_M ≫ f) p_N
+        have hΦ_t_smul : Φ.map (c • t) = c • Φ.map t := by
+          have h1 : Φ.map (c • t) ≫ γ.hom.app cQN =
+              γ.hom.app cQM ≫ H.map (ObjectProperty.homMk (c • t) : cQM ⟶ cQN) :=
+            γ.hom.naturality (ObjectProperty.homMk (c • t) : cQM ⟶ cQN)
+          have h2 : Φ.map t ≫ γ.hom.app cQN =
+              γ.hom.app cQM ≫ H.map (ObjectProperty.homMk t : cQM ⟶ cQN) :=
+            γ.hom.naturality (ObjectProperty.homMk t : cQM ⟶ cQN)
+          have h3 : (ObjectProperty.homMk (c • t) : cQM ⟶ cQN) =
+              c • (ObjectProperty.homMk t : cQM ⟶ cQN) := by
+            apply ObjectProperty.hom_ext; rfl
+          rw [h3, H.map_smul, Linear.comp_smul, ← h2, ← Linear.smul_comp] at h1
+          exact (cancel_mono (γ.hom.app cQN)).mp h1
+        apply (cancel_epi (Φ.map p_M)).mp
+        calc Φ.map p_M ≫ Φ.map (c • f)
+            = Φ.map (p_M ≫ (c • f)) := (Φ.map_comp _ _).symm
+          _ = Φ.map ((c • t) ≫ p_N) := by
+              rw [Linear.comp_smul (R := k), ← ht, Linear.smul_comp (R := k)]
+          _ = Φ.map (c • t) ≫ Φ.map p_N := Φ.map_comp _ _
+          _ = (c • Φ.map t) ≫ Φ.map p_N := by rw [hΦ_t_smul]
+          _ = c • (Φ.map t ≫ Φ.map p_N) := Linear.smul_comp _ _ _ _ _ _
+          _ = c • Φ.map (t ≫ p_N) := by rw [Φ.map_comp]
+          _ = c • Φ.map (p_M ≫ f) := by rw [ht]
+          _ = c • (Φ.map p_M ≫ Φ.map f) := by rw [Φ.map_comp]
+          _ = Φ.map p_M ≫ (c • Φ.map f) := (Linear.comp_smul _ _ _ _ _ _).symm }
   exact ⟨Φ, hΦ_add, hΦ_lin, hΦ_exact, ⟨γ⟩⟩
 
 /-- **Lemma 3.4 (bijection on natural transformations)**: For exact additive functors
@@ -1463,7 +1535,7 @@ theorem exists_natIso_of_restrict_addDProj
     (hΦ : ∀ S : ShortComplex (FGModuleCat.{u} A), S.ShortExact → E.Conflation (S.map Φ))
     (hΦ' : ∀ S : ShortComplex (FGModuleCat.{u} A), S.ShortExact → E.Conflation (S.map Φ'))
     (η₀ : (addDProjProp A (m - 1)).ι ⋙ Φ ≅ (addDProjProp A (m - 1)).ι ⋙ Φ') :
-    Nonempty (Φ ≅ Φ') := by
+    ∃ β : Φ ≅ Φ', Functor.whiskerLeft (addDProjProp A (m - 1)).ι β.hom = η₀.hom := by
   obtain ⟨η, hη, _⟩ :=
     exists_unique_natTrans_of_restrict_addDProj E hm hpow Φ Φ' hΦ hΦ' η₀.hom
   obtain ⟨ζ, hζ, _⟩ :=
@@ -1480,7 +1552,7 @@ theorem exists_natIso_of_restrict_addDProj
     have hA := hid₂ (ζ ≫ η) (by dsimp only; rw [Functor.whiskerLeft_comp, hζ, hη, Iso.inv_hom_id])
     have hB := hid₂ (𝟙 Φ') (Functor.whiskerLeft_id _)
     exact hA.trans hB.symm
-  exact ⟨⟨η, ζ, h1, h2⟩⟩
+  exact ⟨⟨η, ζ, h1, h2⟩, hη⟩
 
 end Lemma34
 

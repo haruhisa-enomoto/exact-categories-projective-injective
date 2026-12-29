@@ -173,6 +173,111 @@ theorem exists_exact_approximation
     XX_mem := fun M => (Φ.obj M).property.2.1
     YY_orth := fun M => (Φ.obj M).property.2.2 }⟩
 
+/-- For any exact approximation package `E`, each component `E.α.app M : E.XX.obj M ⟶ M` is a
+right `𝒳`-approximation (in fact a special right `𝒳`-approximation since `ker(α_M) = YY(M) ∈ 𝒳^{⊥_{>0}}`). -/
+theorem ExactApproxData.isRightApproximation_alpha
+    {k Λ : Type u} [Field k] [Ring Λ] [Algebra k Λ] [IsArtinianRing Λᵐᵒᵖ]
+    {𝒳 : ObjectProperty (RightMod Λ)}
+    (E : ExactApproxData k Λ 𝒳) (hRes : IsResolving 𝒳) (M : RightMod Λ) :
+    Statement.IsRightApproximation 𝒳 (E.α.app M) := by
+  refine ⟨E.XX_mem M, fun X hX f => ?_⟩
+  let A : AppCat 𝒳 := ⟨ShortComplex.mk (E.ι.app M) (E.α.app M) (E.ι_α M),
+    E.seq_exact M, E.XX_mem M, E.YY_orth M⟩
+  exact appObj_factors_of_mem 𝒳 hRes A hX f
+
+/-- **Theorem 3.6 (full, with minimality on simples)**: For a split finite-dimensional `k`-algebra
+`Λ`, a contravariantly finite resolving subcategory `𝒳 ⊆ RightMod Λ`, and any complete family
+`S : ι → RightMod Λ` of pairwise non-isomorphic simple right `Λ`-modules, there exists an exact
+approximation functor package `E : ExactApproxData k Λ 𝒳` whose component `E.α.app (S i)` is a
+minimal right `𝒳`-approximation for every `i : ι`. -/
+theorem exists_exact_approximation_minimal
+    {k Λ : Type u} [Field k] [Ring Λ] [Algebra k Λ] [Module.Finite k Λ]
+    (hsplit : IsSplitAlgebra k Λ)
+    (𝒳 : ObjectProperty (RightMod Λ))
+    (hRes : IsResolving 𝒳) (hCF : IsContravariantlyFinite 𝒳)
+    {ι : Type u} (S : ι → RightMod Λ)
+    (hS_simp : ∀ i : ι, Simple (S i))
+    (hS_neq : ∀ {i j : ι}, i ≠ j → IsEmpty (S i ≅ S j))
+    (hS_cover : ∀ M : RightMod Λ, Simple M → ∃ i : ι, Nonempty (M ≅ S i)) :
+    letI : IsArtinianRing Λᵐᵒᵖ := IsArtinianRing.of_finite k Λᵐᵒᵖ
+    ∃ E : ExactApproxData k Λ 𝒳, ∀ i : ι, TauCeti.IsRightMinimal (E.α.app (S i)) := by
+  let : IsArtinianRing Λᵐᵒᵖ := IsArtinianRing.of_finite k Λᵐᵒᵖ
+  have : Module.Finite k Λᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := Λ))
+  let : HasExt.{u} (RightMod Λ) := hasExt_of_enoughProjectives _
+  have : 𝒳.IsARResolving := isARResolving_of_statement 𝒳 hRes
+  have hCF' : 𝒳.IsContravariantlyFinite := isContravariantlyFinite_of_statement 𝒳 hCF
+  let := appProp_containsZero 𝒳 hRes
+  let := (appProp_isExtensionClosed 𝒳 hRes).isClosedUnderIsomorphisms
+  let := (appProp_isExtensionClosed 𝒳 hRes).isClosedUnderBinaryProducts
+  have hMinData : ∀ i : ι, ∃ A : AppCat 𝒳, A.obj.X₃ = S i ∧ TauCeti.IsRightMinimal A.obj.g := by
+    intro i
+    obtain ⟨U, a, ha, hmin, hEx, hKer⟩ :=
+      FGModuleCat.exists_isRightApproximation_isRightMinimal_positiveExtRightOrthogonal
+        (A := Λᵐᵒᵖ) 𝒳 hCF' (S i)
+    exact ⟨⟨ShortComplex.kernelSequence a, hEx, ha.prop, hKer⟩, rfl, hmin⟩
+  choose Stilde hStilde_tgt hStilde_min using hMinData
+  let ψ : ∀ i : ι, (appTgt 𝒳).obj (Stilde i) ≅ (𝟭 (RightMod Λ)).obj (S i) :=
+    fun i => eqToIso (hStilde_tgt i)
+  have hId_exact : ∀ T : ShortComplex (RightMod Λ), T.ShortExact →
+      (ExactStructure.abelian (RightMod Λ)).Conflation (T.map (𝟭 (RightMod Λ))) :=
+    fun T hT => (ExactStructure.abelian_conflation _).mpr hT
+  obtain ⟨Φ, hΦ_add, hΦ_lin, β, hΦ_exact, hΦ_presc⟩ :=
+    exists_exact_lift_prescribed (k := k) (A := Λᵐᵒᵖ) hsplit
+      (appExactStructure 𝒳 hRes) (ExactStructure.abelian (RightMod Λ))
+      (appTgt 𝒳) (appTgt_exact 𝒳 hRes) (appTgt_full 𝒳 hRes) (appTgt_mapExt1_bijective 𝒳 hRes)
+      (𝟭 (RightMod Λ)) hId_exact S hS_simp hS_neq hS_cover Stilde ψ
+  let XX : RightMod Λ ⥤ RightMod Λ := Φ ⋙ appSrc 𝒳
+  let YY : RightMod Λ ⥤ RightMod Λ := Φ ⋙ appKer 𝒳
+  let ι_nat : YY ⟶ XX :=
+    { app := fun M => (Φ.obj M).obj.f
+      naturality := fun {M N} f => (Φ.map f).hom.comm₁₂ }
+  let α : XX ⟶ 𝟭 (RightMod Λ) :=
+    { app := fun M => (Φ.obj M).obj.g ≫ (β.app M).hom
+      naturality := fun {M N} f => by
+        change (Φ.map f).hom.τ₂ ≫ (Φ.obj N).obj.g ≫ (β.app N).hom =
+          ((Φ.obj M).obj.g ≫ (β.app M).hom) ≫ f
+        rw [← Category.assoc, (Φ.map f).hom.comm₂₃, Category.assoc]
+        exact congrArg ((Φ.obj M).obj.g ≫ ·) (β.hom.naturality f) }
+  have hια : ∀ M : RightMod Λ, ι_nat.app M ≫ α.app M = 0 := fun M => by
+    change (Φ.obj M).obj.f ≫ (Φ.obj M).obj.g ≫ (β.app M).hom = 0
+    rw [← Category.assoc, (Φ.obj M).obj.zero, Limits.zero_comp]
+  have hseq : ∀ M : RightMod Λ, (ShortComplex.mk (ι_nat.app M) (α.app M) (hια M)).ShortExact := fun M => by
+    let eM : (Φ.obj M).obj ≅ ShortComplex.mk (ι_nat.app M) (α.app M) (hια M) :=
+      ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (β.app M)
+        (by simp [ι_nat]) (by simp [α])
+    exact ShortComplex.shortExact_of_iso eM (Φ.obj M).property.1
+  let E : ExactApproxData k Λ 𝒳 :=
+    { XX := XX
+      XX_add := inferInstance
+      XX_lin := inferInstance
+      YY := YY
+      YY_add := inferInstance
+      YY_lin := inferInstance
+      ι := ι_nat
+      α := α
+      ι_α := hια
+      exact_XX := fun T hT =>
+        (ExactStructure.abelian_conflation _).mp (appSrc_exact 𝒳 hRes (T.map Φ) (hΦ_exact T hT))
+      exact_YY := fun T hT =>
+        (ExactStructure.abelian_conflation _).mp (appKer_exact 𝒳 hRes (T.map Φ) (hΦ_exact T hT))
+      seq_exact := hseq
+      XX_mem := fun M => (Φ.obj M).property.2.1
+      YY_orth := fun M => (Φ.obj M).property.2.2 }
+  refine ⟨E, fun i => ?_⟩
+  obtain ⟨hEq, hβ_eq⟩ := hΦ_presc i
+  let eX : (Φ.obj (S i)).obj.X₂ ≅ (Stilde i).obj.X₂ := (appSrc 𝒳).mapIso (eqToIso hEq)
+  have hcomm : eX.inv ≫ (Φ.obj (S i)).obj.g =
+      (Stilde i).obj.g ≫ (appTgt 𝒳).map (eqToHom hEq.symm) :=
+    (eqToHom hEq.symm : Stilde i ⟶ Φ.obj (S i)).hom.comm₂₃
+  have hα_eq : E.α.app (S i) = eX.hom ≫ (Stilde i).obj.g ≫ (ψ i).hom := by
+    change (Φ.obj (S i)).obj.g ≫ (β.app (S i)).hom = _
+    rw [← Iso.inv_comp_eq, ← Category.assoc, hcomm, Category.assoc, hβ_eq]
+  rw [hα_eq]
+  have hmin1 : TauCeti.IsRightMinimal ((Stilde i).obj.g ≫ (ψ i).hom) := by
+    refine TauCeti.IsRightMinimal.mk fun a ha => (hStilde_min i).isIso a ?_
+    exact (cancel_mono (ψ i).hom).mp (by simpa [Category.assoc] using ha)
+  exact hmin1.iso_comp eX.hom
+
 /-! ### 2. Proposition 3.9: Relative injectives and the injective cogenerator `I = XX(DΛ)` -/
 
 section Proposition39

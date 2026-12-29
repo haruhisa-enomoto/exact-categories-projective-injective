@@ -6,6 +6,7 @@ public import Solution
 
 #print axioms ResolvingPIC.Challenge.mainExactSplit
 #print axioms ResolvingPIC.Challenge.mainExactAlgClosed
+#print axioms ResolvingPIC.Challenge.mainExactOneSidedSplit
 #print axioms ResolvingPIC.Challenge.resolvingPICSplit
 #print axioms ResolvingPIC.Challenge.resolvingPICAlgClosed
 #print axioms ResolvingPIC.Challenge.auslanderSmaloSplit

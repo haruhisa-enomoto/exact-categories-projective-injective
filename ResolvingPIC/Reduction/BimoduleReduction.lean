@@ -465,7 +465,7 @@ noncomputable def yonLModFinPowerEquiv (N : RightMod Λ) :
     exact eBip
 
 /-- Helper to build an isomorphism in `FGModuleCat R` from an isomorphism of underlying `ModuleCat R` objects. -/
-private def fgIsoMk {R : Type u} [Ring R] {X Y : FGModuleCat.{u} R} (e : X.obj ≅ Y.obj) : X ≅ Y where
+def fgIsoMk {R : Type u} [Ring R] {X Y : FGModuleCat.{u} R} (e : X.obj ≅ Y.obj) : X ≅ Y where
   hom := ⟨e.hom⟩
   inv := ⟨e.inv⟩
   hom_inv_id := FGModuleCat.hom_ext (congrArg ModuleCat.Hom.hom e.hom_inv_id)
@@ -2501,39 +2501,382 @@ private theorem isStablyIso_comp_bimodEquiv
         rw [hright (g.toFun z)]
         exact h₂ z⟩⟩
 
-/-- **Theorem 5.14 (`resolvingPICSplit_main`)**: Let `Λ` be a split finite-dimensional `k`-algebra
-over an arbitrary field `k` with `D : SplitData k Λ`, and let `𝒳 ⊆ RightMod Λ` be a
-contravariantly finite resolving subcategory such that every indecomposable relatively injective
-object has split endomorphism ring. Then `𝒳` admits an injective cogenerator `I` (with
-`IsSubcatInjective 𝒳 = InAdd I`) and `SubcatExactK0 𝒳 ≃+ (Fin D.m → ℤ)` (so
-`Module.finrank ℤ (SubcatExactK0 𝒳) = D.m`). -/
-theorem resolvingPICSplit_main
-    (hsplit : IsSplitAlgebra k Λ) (D : SplitData k Λ)
-    (𝒳 : ObjectProperty (RightMod Λ)) (hRes : IsResolving 𝒳) (hCF : IsContravariantlyFinite 𝒳)
-    (hSplitInj : ∀ J : RightMod Λ, IsSubcatInjective 𝒳 J → Statement.IsIndecomposable J → IsSplitEnd k J) :
-    (∃ I : RightMod Λ, IsSubcatInjective 𝒳 I ∧
-      (∀ X : RightMod Λ, 𝒳 X → ∃ (n : ℕ) (S : ShortComplex (RightMod Λ)),
-        S.ShortExact ∧ S.X₁ = X ∧ S.X₂ = finPower I n ∧ 𝒳 S.X₃) ∧
-      IsSubcatInjective 𝒳 = InAdd I) ∧
-    Module.finrank ℤ (SubcatExactK0 𝒳) = D.m ∧
-    Nonempty (SubcatExactK0 𝒳 ≃+ (Fin D.m → ℤ)) := by
-  have : IsNoetherianRing Λᵐᵒᵖ := IsNoetherianRing.of_finite k Λᵐᵒᵖ
-  have : IsArtinianRing Λᵐᵒᵖ := IsArtinianRing.of_finite k Λᵐᵒᵖ
-  obtain ⟨E⟩ := exists_exact_approximation hsplit 𝒳 hRes hCF
-  let I := E.injCogen
+/-! ### 8. Split-free tensor endomorphisms, Proposition 4.2, and Proposition 4.4 -/
+
+section SplitFreeTensorEnd
+
+variable {Γ : Type u} [Ring Γ] [Algebra k Γ] [Module.Finite k Γ]
+
+/-- Helper: `FGModuleCat` binary biproduct `(A ⊞ B).obj` is `R`-linearly equivalent to
+`A.obj × B.obj`. -/
+noncomputable def fgBiprodProdEquiv {R : Type u} [Ring R] [IsNoetherianRing R]
+    (A B : FGModuleCat.{u} R) : (A ⊞ B).obj ≃ₗ[R] A.obj × B.obj where
+  toFun z := ((biprod.fst : A ⊞ B ⟶ A).hom.hom z, (biprod.snd : A ⊞ B ⟶ B).hom.hom z)
+  invFun p := (biprod.inl : A ⟶ A ⊞ B).hom.hom p.1 + (biprod.inr : B ⟶ A ⊞ B).hom.hom p.2
+  left_inv z := congrArg (fun h : A ⊞ B ⟶ A ⊞ B => h.hom.hom z) (biprod.total (X := A) (Y := B))
+  right_inv := fun ⟨a, b⟩ => by
+    refine Prod.ext ?_ ?_
+    · change (biprod.fst : A ⊞ B ⟶ A).hom.hom
+        ((biprod.inl : A ⟶ A ⊞ B).hom.hom a + (biprod.inr : B ⟶ A ⊞ B).hom.hom b) = a
+      rw [map_add]
+      have h1 := congrArg (fun h : A ⟶ A => h.hom.hom a) (biprod.inl_fst (X := A) (Y := B))
+      have h2 := congrArg (fun h : B ⟶ A => h.hom.hom b) (biprod.inr_fst (X := A) (Y := B))
+      change ((biprod.inl : A ⟶ A ⊞ B) ≫ (biprod.fst : A ⊞ B ⟶ A)).hom.hom a +
+        ((biprod.inr : B ⟶ A ⊞ B) ≫ (biprod.fst : A ⊞ B ⟶ A)).hom.hom b = a
+      rw [h1, h2]; exact add_zero a
+    · change (biprod.snd : A ⊞ B ⟶ B).hom.hom
+        ((biprod.inl : A ⟶ A ⊞ B).hom.hom a + (biprod.inr : B ⟶ A ⊞ B).hom.hom b) = b
+      rw [map_add]
+      have h1 := congrArg (fun h : A ⟶ B => h.hom.hom a) (biprod.inl_snd (X := A) (Y := B))
+      have h2 := congrArg (fun h : B ⟶ B => h.hom.hom b) (biprod.inr_snd (X := A) (Y := B))
+      change ((biprod.inl : A ⟶ A ⊞ B) ≫ (biprod.snd : A ⊞ B ⟶ B)).hom.hom a +
+        ((biprod.inr : B ⟶ A ⊞ B) ≫ (biprod.snd : A ⊞ B ⟶ B)).hom.hom b = b
+      rw [h1, h2]; exact zero_add b
+  map_add' z₁ z₂ := Prod.ext (map_add _ z₁ z₂) (map_add _ z₁ z₂)
+  map_smul' r z := Prod.ext (LinearMap.map_smul _ r z) (LinearMap.map_smul _ r z)
+
+/-- The split-free left tensor endomorphism `U ⊗_Γ -` on `K₀^sp(proj Γ)` for any finite-dimensional
+`k`-algebra `Γ` and any finite-dimensional left-projective `Γ`-bimodule `U`. -/
+noncomputable def leftTensorEnd (k Γ : Type u) [Field k] [Ring Γ] [Algebra k Γ] [Module.Finite k Γ]
+    (U : Type u) [AddCommGroup U] [Module k U] [Module Γ U] [Module Γᵐᵒᵖ U]
+    [SMulCommClass Γ Γᵐᵒᵖ U] [IsScalarTower k Γ U] [IsScalarTower k Γᵐᵒᵖ U]
+    [Module.Finite k U] [Module.Projective Γ U] :
+    letI := IsNoetherianRing.of_finite k Γ
+    PropSplitK0 (isLeftProj Γ) →ₗ[ℤ] PropSplitK0 (isLeftProj Γ) := by
+  let _ := IsNoetherianRing.of_finite k Γ
+  let mkObj (Q : LeftMod Γ) : LeftMod Γ :=
+    letI : Module k Q.obj := Module.compHom Q.obj (algebraMap k Γ)
+    haveI : IsScalarTower k Γ Q.obj := ⟨fun c r x => by
+      change (c • r) • x = (algebraMap k Γ c) • (r • x)
+      rw [Algebra.smul_def, mul_smul]⟩
+    haveI : Module.Finite k Q.obj := Module.Finite.trans Γ Q.obj
+    letI := BalancedTensor.leftModule k Γ U Q.obj
+    haveI : Module.Finite k (BalancedTensor k Γ U Q.obj) := inferInstance
+    haveI : Module.Finite Γ (BalancedTensor k Γ U Q.obj) :=
+      Module.Finite.of_restrictScalars_finite k Γ _
+    FGModuleCat.of Γ (BalancedTensor k Γ U Q.obj)
+  have hmkProj : ∀ (Q : LeftMod Γ), isLeftProj Γ Q → isLeftProj Γ (mkObj Q) := fun Q hQ => by
+    let _ : Module k Q.obj := Module.compHom Q.obj (algebraMap k Γ)
+    have : IsScalarTower k Γ Q.obj := ⟨fun c r x => by
+      change (c • r) • x = (algebraMap k Γ c) • (r • x)
+      rw [Algebra.smul_def, mul_smul]⟩
+    have : Module.Finite k Q.obj := Module.Finite.trans Γ Q.obj
+    have : Module.Projective Γ Q.obj := module_projective_of_fgModuleCat_projective Q hQ
+    let _ := BalancedTensor.leftModule k Γ U Q.obj
+    have : Module.Finite k (BalancedTensor k Γ U Q.obj) := inferInstance
+    have : Module.Finite Γ (BalancedTensor k Γ U Q.obj) :=
+      Module.Finite.of_restrictScalars_finite k Γ _
+    have : Module.Projective Γ (BalancedTensor k Γ U Q.obj) := balancedTensor_leftProjective
+    exact fgModuleCat_projective_of_module_projective (mkObj Q)
+  refine (PropSplitK0.lift (fun Q hQ => PropSplitK0.of (mkObj Q) (hmkProj Q hQ)) ?_ ?_).toIntLinearMap
+  · intro A B hA hB ⟨e⟩
+    let _ : Module k A.obj := Module.compHom A.obj (algebraMap k Γ)
+    let _ : Module k B.obj := Module.compHom B.obj (algebraMap k Γ)
+    have : IsScalarTower k Γ A.obj := ⟨fun c r x => by
+      change (c • r) • x = (algebraMap k Γ c) • (r • x); rw [Algebra.smul_def, mul_smul]⟩
+    have : IsScalarTower k Γ B.obj := ⟨fun c r x => by
+      change (c • r) • x = (algebraMap k Γ c) • (r • x); rw [Algebra.smul_def, mul_smul]⟩
+    let _ := BalancedTensor.leftModule k Γ U A.obj
+    let _ := BalancedTensor.leftModule k Γ U B.obj
+    let fK : A.obj →ₗ[k] B.obj :=
+      { toFun := e.hom.hom.hom
+        map_add' := e.hom.hom.hom.map_add'
+        map_smul' := fun c x => e.hom.hom.hom.map_smul' (algebraMap k Γ c) x }
+    let gK : B.obj →ₗ[k] A.obj :=
+      { toFun := e.inv.hom.hom
+        map_add' := e.inv.hom.hom.map_add'
+        map_smul' := fun c y => e.inv.hom.hom.map_smul' (algebraMap k Γ c) y }
+    let φ := balancedMap (k := k) (Γ := Γ) (M := U) (M' := U) LinearMap.id fK
+      (fun _ _ => rfl) (fun r x => e.hom.hom.hom.map_smul' r x)
+    let ψ := balancedMap (k := k) (Γ := Γ) (M := U) (M' := U) LinearMap.id gK
+      (fun _ _ => rfl) (fun r y => e.inv.hom.hom.map_smul' r y)
+    let eEquiv : BalancedTensor k Γ U A.obj ≃ₗ[Γ] BalancedTensor k Γ U B.obj :=
+      { toFun := φ
+        invFun := ψ
+        left_inv := fun z => by
+          induction z using balancedTensor_inductionOn with
+          | tmul u a =>
+            change BalancedTensor.tmul u ((e.hom ≫ e.inv).hom.hom a) = BalancedTensor.tmul u a
+            rw [Iso.hom_inv_id]; rfl
+          | add z₁ z₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
+        right_inv := fun z => by
+          induction z using balancedTensor_inductionOn with
+          | tmul u b =>
+            change BalancedTensor.tmul u ((e.inv ≫ e.hom).hom.hom b) = BalancedTensor.tmul u b
+            rw [Iso.inv_hom_id]; rfl
+          | add z₁ z₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
+        map_add' := φ.map_add'
+        map_smul' := fun r z => by
+          induction z using balancedTensor_inductionOn with
+          | tmul u a => rfl
+          | add z₁ z₂ h₁ h₂ => rw [smul_add, map_add, map_add, smul_add, h₁, h₂] }
+    exact PropSplitK0.of_congr (hmkProj A hA) (hmkProj B hB)
+      (fgIsoMk (LinearEquiv.toModuleIso eEquiv))
+  · intro A B hA hB hAB
+    let _ : Module k A.obj := Module.compHom A.obj (algebraMap k Γ)
+    let _ : Module k B.obj := Module.compHom B.obj (algebraMap k Γ)
+    let _ : Module k (A ⊞ B).obj := Module.compHom (A ⊞ B).obj (algebraMap k Γ)
+    have : IsScalarTower k Γ A.obj := ⟨fun c r x => by
+      change (c • r) • x = (algebraMap k Γ c) • (r • x); rw [Algebra.smul_def, mul_smul]⟩
+    have : IsScalarTower k Γ B.obj := ⟨fun c r x => by
+      change (c • r) • x = (algebraMap k Γ c) • (r • x); rw [Algebra.smul_def, mul_smul]⟩
+    have : IsScalarTower k Γ (A ⊞ B).obj := ⟨fun c r x => by
+      change (c • r) • x = (algebraMap k Γ c) • (r • x); rw [Algebra.smul_def, mul_smul]⟩
+    let _ := BalancedTensor.leftModule k Γ U A.obj
+    let _ := BalancedTensor.leftModule k Γ U B.obj
+    let _ := BalancedTensor.leftModule k Γ U (A ⊞ B).obj
+    let _ := BalancedTensor.leftModule k Γ U (A.obj × B.obj)
+    let eBip := fgBiprodProdEquiv A B
+    let fK : (A ⊞ B).obj →ₗ[k] A.obj × B.obj :=
+      { toFun := eBip, map_add' := eBip.map_add',
+        map_smul' := fun c x => eBip.map_smul' (algebraMap k Γ c) x }
+    let gK : A.obj × B.obj →ₗ[k] (A ⊞ B).obj :=
+      { toFun := eBip.symm, map_add' := eBip.symm.map_add',
+        map_smul' := fun c y => eBip.symm.map_smul' (algebraMap k Γ c) y }
+    let φ1 := balancedMap (k := k) (Γ := Γ) (M := U) (M' := U) LinearMap.id fK
+      (fun _ _ => rfl) (fun r x => eBip.map_smul' r x)
+    let ψ1 := balancedMap (k := k) (Γ := Γ) (M := U) (M' := U) LinearMap.id gK
+      (fun _ _ => rfl) (fun r y => eBip.symm.map_smul' r y)
+    let e1 : BalancedTensor k Γ U (A ⊞ B).obj ≃ₗ[Γ] BalancedTensor k Γ U (A.obj × B.obj) :=
+      { toFun := φ1, invFun := ψ1
+        left_inv := fun z => by
+          induction z using balancedTensor_inductionOn with
+          | tmul u x => change BalancedTensor.tmul u (eBip.symm (eBip x)) = _; rw [eBip.symm_apply_apply]
+          | add z₁ z₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
+        right_inv := fun z => by
+          induction z using balancedTensor_inductionOn with
+          | tmul u p => change BalancedTensor.tmul u (eBip (eBip.symm p)) = _; rw [eBip.apply_symm_apply]
+          | add z₁ z₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
+        map_add' := φ1.map_add'
+        map_smul' := fun r z => by
+          induction z using balancedTensor_inductionOn with
+          | tmul u x => rfl
+          | add z₁ z₂ h₁ h₂ => rw [smul_add, map_add, map_add, smul_add, h₁, h₂] }
+    let e2k := balancedTensorProdRight (k := k) (Γ := Γ) (M := U) (N₁ := A.obj) (N₂ := B.obj)
+    let e2 : BalancedTensor k Γ U (A.obj × B.obj) ≃ₗ[Γ]
+        BalancedTensor k Γ U A.obj × BalancedTensor k Γ U B.obj :=
+      { toFun := e2k, invFun := e2k.symm,
+        left_inv := e2k.left_inv, right_inv := e2k.right_inv,
+        map_add' := e2k.map_add'
+        map_smul' := fun r z => by
+          induction z using balancedTensor_inductionOn with
+          | tmul u p => rfl
+          | add z₁ z₂ h₁ h₂ => rw [smul_add, map_add, map_add, smul_add, h₁, h₂] }
+    let e3 : (mkObj A ⊞ mkObj B).obj ≃ₗ[Γ]
+        BalancedTensor k Γ U A.obj × BalancedTensor k Γ U B.obj :=
+      fgBiprodProdEquiv (mkObj A) (mkObj B)
+    have hBipP : isLeftProj Γ (mkObj A ⊞ mkObj B) :=
+      have : Projective (mkObj A) := hmkProj A hA
+      have : Projective (mkObj B) := hmkProj B hB
+      inferInstanceAs (Projective _)
+    rw [PropSplitK0.of_congr (hmkProj (A ⊞ B) hAB) hBipP
+        (fgIsoMk (LinearEquiv.toModuleIso ((e1.trans e2).trans e3.symm))),
+      PropSplitK0.of_biprod (hmkProj A hA) (hmkProj B hB) hBipP]
+
+/-- `leftTensorEnd k Γ U` sends `[Q]` to `[U ⊗_Γ Q]` for every finitely generated projective left
+`Γ`-module `Q`. -/
+theorem leftTensorEnd_of (k Γ : Type u) [Field k] [Ring Γ] [Algebra k Γ] [Module.Finite k Γ]
+    (U : Type u) [AddCommGroup U] [Module k U] [Module Γ U] [Module Γᵐᵒᵖ U]
+    [SMulCommClass Γ Γᵐᵒᵖ U] [IsScalarTower k Γ U] [IsScalarTower k Γᵐᵒᵖ U]
+    [Module.Finite k U] [Module.Projective Γ U]
+    (Q : LeftMod Γ) (hQ : letI := IsNoetherianRing.of_finite k Γ; isLeftProj Γ Q) :
+    letI := IsNoetherianRing.of_finite k Γ
+    ∃ (UQ : LeftMod Γ) (hUQ : isLeftProj Γ UQ),
+      (letI : Module k Q.obj := Module.compHom Q.obj (algebraMap k Γ)
+       letI := BalancedTensor.leftModule k Γ U Q.obj
+       Nonempty (UQ.obj ≅ ModuleCat.of Γ (BalancedTensor k Γ U Q.obj))) ∧
+      leftTensorEnd k Γ U (PropSplitK0.of Q hQ) = PropSplitK0.of UQ hUQ := by
+  let _ := IsNoetherianRing.of_finite k Γ
+  let _ : Module k Q.obj := Module.compHom Q.obj (algebraMap k Γ)
+  have : IsScalarTower k Γ Q.obj := ⟨fun c r x => by
+    change (c • r) • x = (algebraMap k Γ c) • (r • x); rw [Algebra.smul_def, mul_smul]⟩
+  have : Module.Finite k Q.obj := Module.Finite.trans Γ Q.obj
+  have : Module.Projective Γ Q.obj := module_projective_of_fgModuleCat_projective Q hQ
+  let _ := BalancedTensor.leftModule k Γ U Q.obj
+  have : Module.Finite k (BalancedTensor k Γ U Q.obj) := inferInstance
+  have : Module.Finite Γ (BalancedTensor k Γ U Q.obj) :=
+    Module.Finite.of_restrictScalars_finite k Γ _
+  have : Module.Projective Γ (BalancedTensor k Γ U Q.obj) := balancedTensor_leftProjective
+  let UQ : LeftMod Γ := FGModuleCat.of Γ (BalancedTensor k Γ U Q.obj)
+  have hUQ : isLeftProj Γ UQ := fgModuleCat_projective_of_module_projective UQ
+  refine ⟨UQ, hUQ, ⟨Iso.refl _⟩, ?_⟩
+  have hToInt : ∀ (f : PropSplitK0 (isLeftProj Γ) →+ PropSplitK0 (isLeftProj Γ)) (x),
+      f.toIntLinearMap x = f x := fun _ _ => rfl
+  have hlift : ∀ (f : ∀ X : LeftMod Γ, isLeftProj Γ X → PropSplitK0 (isLeftProj Γ))
+      (hiso) (hbip), PropSplitK0.lift f hiso hbip (PropSplitK0.of Q hQ) = f Q hQ :=
+    fun f hiso hbip => PropSplitK0.lift_of f hiso hbip Q hQ
+  unfold leftTensorEnd
+  dsimp only
+  rw [hToInt, hlift]
+
+/-- When `Γ` is split (`D : SplitData k Γ`), `leftTensorEnd k Γ U` agrees with `D.leftProjEnd U`. -/
+theorem leftTensorEnd_eq_splitData (D : SplitData k Γ)
+    (U : Type u) [AddCommGroup U] [Module k U] [Module Γ U] [Module Γᵐᵒᵖ U]
+    [SMulCommClass Γ Γᵐᵒᵖ U] [IsScalarTower k Γ U] [IsScalarTower k Γᵐᵒᵖ U]
+    [Module.Finite k U] [Module.Projective Γ U] [Module.Projective Γᵐᵒᵖ U] :
+    leftTensorEnd k Γ U = D.leftProjEnd U := by
+  let _ := IsNoetherianRing.of_finite k Γ
+  suffices hAdd : (leftTensorEnd k Γ U).toAddMonoidHom = (D.leftProjEnd U).toAddMonoidHom by
+    apply LinearMap.ext; intro x; exact DFunLike.congr_fun hAdd x
+  apply PropSplitK0.hom_ext; intro Q hQ
+  change leftTensorEnd k Γ U (PropSplitK0.of Q hQ) = D.leftProjEnd U (PropSplitK0.of Q hQ)
+  obtain ⟨UQ₁, hUQ₁, ⟨e₁⟩, h₁⟩ := leftTensorEnd_of k Γ U Q hQ
+  obtain ⟨UQ₂, hUQ₂, ⟨e₂⟩, h₂⟩ := D.leftProjEnd_of U Q hQ
+  rw [h₁, h₂]
+  exact PropSplitK0.of_congr hUQ₁ hUQ₂ (fgIsoMk (e₁ ≪≫ e₂.symm))
+
+/-- The split-free right tensor endomorphism `- ⊗_Γ U` on `K₀^sp(proj Γᵒᵖ)` for any
+finite-dimensional `k`-algebra `Γ` and any finite-dimensional right-projective `Γ`-bimodule `U`,
+defined by duality as `leftTensorEnd k Γᵐᵒᵖ (BimodOp U)`. -/
+noncomputable def rightTensorEnd (k Γ : Type u) [Field k] [Ring Γ] [Algebra k Γ] [Module.Finite k Γ]
+    (U : Type u) [AddCommGroup U] [Module k U] [Module Γ U] [Module Γᵐᵒᵖ U]
+    [SMulCommClass Γ Γᵐᵒᵖ U] [IsScalarTower k Γ U] [IsScalarTower k Γᵐᵒᵖ U]
+    [Module.Finite k U] [Module.Projective Γᵐᵒᵖ U] :
+    letI := IsNoetherianRing.of_finite k Γᵐᵒᵖ
+    PropSplitK0 (isRightProj Γ) →ₗ[ℤ] PropSplitK0 (isRightProj Γ) :=
+  haveI : Module.Finite k Γᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := Γ))
+  leftTensorEnd k Γᵐᵒᵖ (BimodOp U)
+
+/-- `rightTensorEnd k Γ U` sends `[P]` to `[P ⊗_Γ U]` for every finitely generated projective
+right `Γ`-module `P`. -/
+theorem rightTensorEnd_of (k Γ : Type u) [Field k] [Ring Γ] [Algebra k Γ] [Module.Finite k Γ]
+    (U : Type u) [AddCommGroup U] [Module k U] [Module Γ U] [Module Γᵐᵒᵖ U]
+    [SMulCommClass Γ Γᵐᵒᵖ U] [IsScalarTower k Γ U] [IsScalarTower k Γᵐᵒᵖ U]
+    [Module.Finite k U] [Module.Projective Γᵐᵒᵖ U]
+    (P : RightMod Γ) (hP : letI := IsNoetherianRing.of_finite k Γᵐᵒᵖ; isRightProj Γ P) :
+    letI := IsNoetherianRing.of_finite k Γᵐᵒᵖ
+    ∃ (PU : RightMod Γ) (hPU : isRightProj Γ PU),
+      (letI : Module k P.obj := Module.compHom P.obj (algebraMap k Γᵐᵒᵖ)
+       letI := BalancedTensor.rightModule k Γ P.obj U
+       Nonempty (PU.obj ≅ ModuleCat.of Γᵐᵒᵖ (BalancedTensor k Γ P.obj U))) ∧
+      rightTensorEnd k Γ U (PropSplitK0.of P hP) = PropSplitK0.of PU hPU := by
+  let _ := IsNoetherianRing.of_finite k Γᵐᵒᵖ
+  have : Module.Finite k Γᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := Γ))
+  obtain ⟨PU, hPU, ⟨eIso⟩, hEq⟩ := leftTensorEnd_of k Γᵐᵒᵖ (BimodOp U) P hP
+  let _ : Module k P.obj := Module.compHom P.obj (algebraMap k Γᵐᵒᵖ)
+  have : IsScalarTower k Γᵐᵒᵖ P.obj := ⟨fun c r x => by
+    change (c • r) • x = (algebraMap k Γᵐᵒᵖ c) • (r • x); rw [Algebra.smul_def, mul_smul]⟩
+  let eSwap := BimodOp.balancedTensorRightModuleEquiv (k := k) (Γ := Γ) (P := P.obj) (B := U)
+  exact ⟨PU, hPU, ⟨eIso ≪≫ LinearEquiv.toModuleIso eSwap⟩, hEq⟩
+
+/-- When `Γ` is split (`D : SplitData k Γ`), `rightTensorEnd k Γ U` agrees with `D.rightProjEnd U`. -/
+theorem rightTensorEnd_eq_splitData (D : SplitData k Γ)
+    (U : Type u) [AddCommGroup U] [Module k U] [Module Γ U] [Module Γᵐᵒᵖ U]
+    [SMulCommClass Γ Γᵐᵒᵖ U] [IsScalarTower k Γ U] [IsScalarTower k Γᵐᵒᵖ U]
+    [Module.Finite k U] [Module.Projective Γ U] [Module.Projective Γᵐᵒᵖ U] :
+    rightTensorEnd k Γ U = D.rightProjEnd U := by
+  have : Module.Finite k Γᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := Γ))
+  exact leftTensorEnd_eq_splitData (k := k) D.op (BimodOp U)
+
+end SplitFreeTensorEnd
+
+/-- Split-free helper: evaluating `rightTensorEnd k (End N) (BimodOfFunctor N F)` on
+`(yonRFunctor k N).obj X` produces an object isomorphic to `(yonRFunctor k N).obj (F.obj X)`. -/
+private theorem rightTensorEnd_bimodOfFunctor_yonR
+    (N : RightMod Λ)
+    [Module.Finite k (End N)] [Module.Finite k (End N)ᵐᵒᵖ]
+    [IsNoetherianRing (End N)ᵐᵒᵖ]
+    (F : RightMod Λ ⥤ RightMod Λ) [F.Additive] [F.Linear k]
+    [Module.Projective (End N)ᵐᵒᵖ (BimodOfFunctor N F)]
+    {X : RightMod Λ} (hX : InAdd N X) :
+    ∃ (PF : RightMod (End N)) (hPF : isRightProj (End N) PF),
+      Nonempty (PF ≅ (yonRFunctor k N).obj (F.obj X)) ∧
+      rightTensorEnd k (End N) (BimodOfFunctor N F)
+        (PropSplitK0.of ((yonRFunctor k N).obj X) (yonRFunctor_isRightProj (k := k) N hX)) =
+      PropSplitK0.of PF hPF := by
+  obtain ⟨PF, hPF, ⟨ePF⟩, hEq⟩ := rightTensorEnd_of k (End N) (BimodOfFunctor N F)
+    ((yonRFunctor k N).obj X) (yonRFunctor_isRightProj (k := k) N hX)
+  let instStd : Module k (YonRMod N X) := inferInstance
+  have hmodK : Module.compHom (YonRMod N X) (algebraMap k (End N)ᵐᵒᵖ) = instStd := by
+    apply Module.ext; funext c u; apply YonRMod.ext
+    change (algebraMap k (End N) c).asHom ≫ u.val = c • u.val
+    rw [Algebra.algebraMap_eq_smul_one]
+    change (c • 𝟙 N) ≫ u.val = c • u.val
+    rw [Linear.smul_comp, Category.id_comp]
+  have hIso : Nonempty (PF ≅ (yonRFunctor k N).obj (F.obj X)) := by
+    have hTrans : ∀ (inst : Module k (YonRMod N X)),
+        inst = instStd →
+        Nonempty (PF.obj ≅ ModuleCat.of (End N)ᵐᵒᵖ
+          (@BalancedTensor k _ (End N) _ _ (YonRMod N X) (BimodOfFunctor N F) _ _ inst _ _ _)) →
+        Nonempty (PF ≅ (yonRFunctor k N).obj (F.obj X)) := by
+      rintro _ rfl ⟨e0⟩
+      exact ⟨fgIsoMk (e0 ≪≫ LinearEquiv.toModuleIso (yonRBalancedTensorEquiv N F hX))⟩
+    exact hTrans _ hmodK ⟨ePF⟩
+  exact ⟨PF, hPF, hIso, hEq⟩
+
+/-- Split-free helper: evaluating `leftTensorEnd k (End N) (BimodOfFunctor N F)` on
+`(yonLFunctor k N).obj (op X)` produces an object isomorphic to `HomToFMod N F X`. -/
+private theorem leftTensorEnd_bimodOfFunctor_yonL
+    (N : RightMod Λ)
+    [Module.Finite k (End N)] [IsNoetherianRing (End N)]
+    (F : RightMod Λ ⥤ RightMod Λ) [F.Additive] [F.Linear k]
+    [Module.Projective (End N) (BimodOfFunctor N F)]
+    {X : RightMod Λ} (hX : InAdd N X) :
+    ∃ (QF : LeftMod (End N)) (hQF : isLeftProj (End N) QF),
+      Nonempty (QF.obj ≅ ModuleCat.of (End N) (HomToFMod N F X)) ∧
+      leftTensorEnd k (End N) (BimodOfFunctor N F)
+        (PropSplitK0.of ((yonLFunctor k N).obj (Opposite.op X))
+          (yonLFunctor_isLeftProj (k := k) N hX)) =
+      PropSplitK0.of QF hQF := by
+  obtain ⟨QF, hQF, ⟨eQF⟩, hEq⟩ := leftTensorEnd_of k (End N) (BimodOfFunctor N F)
+    ((yonLFunctor k N).obj (Opposite.op X)) (yonLFunctor_isLeftProj (k := k) N hX)
+  let instStd : Module k (YonLMod N X) := inferInstance
+  have hmodK : Module.compHom (YonLMod N X) (algebraMap k (End N)) = instStd := by
+    apply Module.ext; funext c u; apply YonLMod.ext
+    change u.val ≫ (algebraMap k (End N) c).asHom = c • u.val
+    rw [Algebra.algebraMap_eq_smul_one]
+    change u.val ≫ (c • 𝟙 N) = c • u.val
+    rw [Linear.comp_smul, Category.comp_id]
+  have hIso : Nonempty (QF.obj ≅ ModuleCat.of (End N) (HomToFMod N F X)) := by
+    have hTrans : ∀ (inst : Module k (YonLMod N X)),
+        inst = instStd →
+        Nonempty (QF.obj ≅ ModuleCat.of (End N)
+          (@BalancedTensor k _ (End N) _ _ (BimodOfFunctor N F) (YonLMod N X) _ _ _ inst _ _)) →
+        Nonempty (QF.obj ≅ ModuleCat.of (End N) (HomToFMod N F X)) := by
+      rintro _ rfl ⟨e0⟩
+      exact ⟨e0 ≪≫ LinearEquiv.toModuleIso (yonLBalancedTensorEquiv N F hX)⟩
+    exact hTrans _ hmodK ⟨eQF⟩
+  exact ⟨QF, hQF, hIso, hEq⟩
+
+/-- **Proposition 4.2**: Over any field `k`, for a split finite-dimensional `k`-algebra `Λ`
+(`D : SplitData k Λ`), a resolving subcategory `𝒳 ⊆ mod Λ`, and an exact approximation package
+`E : ExactApproxData k Λ 𝒳` (without any splitness hypothesis on `End N`, where `N = Λ ⊞ I`),
+the bimodules `B_YY := BimodOfFunctor N E.YY` and `B := BimodOfFunctor N E.XX` are biprojective
+over `Γ := End N`, the right and left traces of `B_YY` satisfy
+`t_r(B_YY) = tr(YY_* | K₀^sp(ℐ(𝒳)))` and `t_l(B_YY) = tr(YY_* | K₀(mod Λ))`, and
+`rank K₀(𝒳) - |Λ| = t_l(B_YY) - t_r(B_YY) = t_l(B) - t_r(B)`. -/
+theorem prop_kernel_biprojective_and_traces [IsArtinianRing Λᵐᵒᵖ]
+    (D : SplitData k Λ) {𝒳 : ObjectProperty (RightMod Λ)} (hRes : IsResolving 𝒳)
+    (E : ExactApproxData k Λ 𝒳) (Idata : InAddSplitK0Data E.injCogen) :
+    let ΛMod : RightMod Λ := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ
+    let N := ΛMod ⊞ E.injCogen
+    letI : Module.Finite k (End N) := module_finite_end N
+    letI : Module.Finite k (End N)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End N))
+    letI : IsNoetherianRing (End N) := IsNoetherianRing.of_finite k (End N)
+    letI : IsNoetherianRing (End N)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End N)ᵐᵒᵖ
+    let B := BimodOfFunctor N E.XX
+    let B_YY := BimodOfFunctor N E.YY
+    ∃ (_ : Module.Projective (End N) B_YY) (_ : Module.Projective (End N)ᵐᵒᵖ B_YY)
+      (_ : Module.Projective (End N) B) (_ : Module.Projective (End N)ᵐᵒᵖ B),
+      LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B_YY) =
+        LinearMap.trace ℤ (Fin Idata.rank → ℤ) (E.YY_injEnd hRes Idata) ∧
+      LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B_YY) =
+        LinearMap.trace ℤ (Fin D.m → ℤ) (E.YY_modEnd D) ∧
+      (Module.finrank ℤ (SubcatExactK0 𝒳) : ℤ) - (D.m : ℤ) =
+        LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B_YY) -
+        LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B_YY) ∧
+      LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B_YY) -
+        LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B_YY) =
+      LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B) -
+        LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B) := by
   let ΛMod : RightMod Λ := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ
+  let I := E.injCogen
   let N := ΛMod ⊞ I
   have : Module.Finite k (End N) := module_finite_end N
   have : Module.Finite k (End N)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End N))
   have : IsNoetherianRing (End N) := IsNoetherianRing.of_finite k (End N)
   have : IsNoetherianRing (End N)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End N)ᵐᵒᵖ
-  -- Step 1: `End N` is a split `k`-algebra.
-  have hsplitΓ : IsSplitAlgebra k (End N) := isSplitAlgebra_end_Λ_biprod_I hsplit D hRes hSplitInj E
-  obtain ⟨D_Γ⟩ := SplitData.ofIsSplitAlgebra hsplitΓ
-  -- Krull–Schmidt basis data for `InAdd I` and `InAdd N`.
-  let Idata : InAddSplitK0Data I := buildInAddSplitK0Data (k := k) I
   let Ndata : InAddSplitK0Data N := buildInAddSplitK0Data (k := k) N
-  -- Step 2: Define `B := B_XX`, `B_YY`, and `ε : B → End N`.
   let B := BimodOfFunctor N E.XX
   let B_YY := BimodOfFunctor N E.YY
   have hN_in_𝒳 : 𝒳 N := inAdd_N_subset_𝒳 hRes E (inAdd_self N)
@@ -2541,7 +2884,7 @@ theorem resolvingPICSplit_main
     rw [← E.isSubcatInjective_eq_inAdd_injCogen hRes]
     exact E.YY_mem_isSubcatInjective_of_mem hRes hN_in_𝒳
   have hYYN_in_N : InAdd N (E.YY.obj N) := inAdd_I_le_inAdd_N I hYYN_in_I
-  -- `B_YY` is right projective (`B_YY ≃ YonRMod N (E.YY.obj N)` and `E.YY.obj N ∈ InAdd N`).
+  -- `B_YY` is right projective.
   have hBYY_projR : Module.Projective (End N)ᵐᵒᵖ B_YY := by
     let eR : B_YY ≃ₗ[(End N)ᵐᵒᵖ] YonRMod N (E.YY.obj N) :=
       { toFun := fun b => ⟨b.val⟩, invFun := fun u => ⟨u.val⟩,
@@ -2549,7 +2892,7 @@ theorem resolvingPICSplit_main
         map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
     have : Module.Projective (End N)ᵐᵒᵖ (YonRMod N (E.YY.obj N)) := yonRMod_projective N hYYN_in_N
     exact Module.Projective.of_equiv eR.symm
-  -- `B_YY` is left projective (via `homToFMod_YY_leftIso` at `X = N`).
+  -- `B_YY` is left projective.
   have hBYY_projL : Module.Projective (End N) B_YY := by
     obtain ⟨eL⟩ := homToFMod_YY_leftIso D E hRes N hN_in_𝒳
     let e0 : B_YY ≃ₗ[End N] HomToFMod N E.YY N :=
@@ -2570,7 +2913,7 @@ theorem resolvingPICSplit_main
           (fun j => Fin (Module.finrank k (N ⟶ E.YY.obj (simpleRight D j))) →
             YonLMod N (indecProjRight D j)))
     exact Module.Projective.of_equiv (e0.trans eL).symm
-  -- `B` is biprojective (splits as `B_YY × End N` on each side).
+  -- `B` is biprojective.
   obtain ⟨sN, rN, hsN, hιrN, hsumN, hsrN⟩ := E.alpha_splits_of_mem hRes hN_in_𝒳
   have hXXN_in_N : InAdd N (E.XX.obj N) := by
     let eXXN : E.XX.obj N ≅ N ⊞ E.YY.obj N :=
@@ -2597,14 +2940,6 @@ theorem resolvingPICSplit_main
         map_add' := fun _ _ => rfl, map_smul' := fun _ _ => rfl }
     have : Module.Projective (End N)ᵐᵒᵖ (YonRMod N (E.XX.obj N)) := yonRMod_projective N hXXN_in_N
     exact Module.Projective.of_equiv eR.symm
-  -- Left `End N`-linear splitting `B ≃ₗ[End N] B_YY × End N` (via `ε` and `a ↦ a • ⟨sN⟩`).
-  let ε : BimodHom (End N) B (End N) :=
-    { toFun := fun b => End.of (b.val ≫ E.α.app N)
-      map_add' := fun _ _ => End.ext (Preadditive.add_comp _ _ _ _ _ _)
-      map_smul_left' := fun a b => End.ext (by
-        change (b.val ≫ E.XX.map a.asHom) ≫ E.α.app N = (b.val ≫ E.α.app N) ≫ a.asHom
-        rw [Category.assoc, E.α.naturality a.asHom, Category.assoc]; rfl)
-      map_smul_right' := fun c b => End.ext (Category.assoc c.unop.asHom b.val (E.α.app N)) }
   have hB_leftSplit : ∀ X : RightMod Λ, InAdd N X →
       Nonempty (HomToFMod N E.XX X ≃ₗ[End N] HomToFMod N E.YY X × YonLMod N X) := by
     intro X hX
@@ -2698,23 +3033,21 @@ theorem resolvingPICSplit_main
     have : Module.Projective (End N) (YonLMod N N) := yonLMod_projective N (inAdd_self N)
     have : Module.Projective (End N) (HomToFMod N E.YY N × YonLMod N N) := inferInstance
     exact Module.Projective.of_equiv (eB.trans eSplit).symm
-  -- Step 3 (Proposition 4.2): Compare traces of `B` and `B_YY` with `E.YY_modEnd` and `E.YY_injEnd`.
-  -- 3a: `D_Γ.rightProjEnd B = D_Γ.rightProjEnd B_YY + id` and `D_Γ.leftProjEnd B = D_Γ.leftProjEnd B_YY + id`.
-  have hRight_B_eq : D_Γ.rightProjEnd B = D_Γ.rightProjEnd B_YY + LinearMap.id := by
-    suffices hAdd : (D_Γ.rightProjEnd B).toAddMonoidHom =
-        (D_Γ.rightProjEnd B_YY + LinearMap.id).toAddMonoidHom by
+  -- Compare `rightTensorEnd B` / `leftTensorEnd B` with `B_YY` + `id`.
+  have hRight_B_eq : rightTensorEnd k (End N) B = rightTensorEnd k (End N) B_YY + LinearMap.id := by
+    suffices hAdd : (rightTensorEnd k (End N) B).toAddMonoidHom =
+        (rightTensorEnd k (End N) B_YY + LinearMap.id).toAddMonoidHom by
       apply LinearMap.ext; intro x; exact DFunLike.congr_fun hAdd x
-    apply PropSplitK0.hom_ext
-    intro P hP
+    apply PropSplitK0.hom_ext; intro P hP
     obtain ⟨X, hX, ⟨eXP⟩⟩ := yonRFunctor_essSurj_isRightProj (k := k) N P hP
     have hP_eq : PropSplitK0.of P hP =
         PropSplitK0.of ((yonRFunctor k N).obj X) (yonRFunctor_isRightProj (k := k) N hX) :=
       PropSplitK0.of_congr hP (yonRFunctor_isRightProj (k := k) N hX) eXP.symm
-    change D_Γ.rightProjEnd B (PropSplitK0.of P hP) =
-      D_Γ.rightProjEnd B_YY (PropSplitK0.of P hP) + PropSplitK0.of P hP
+    change rightTensorEnd k (End N) B (PropSplitK0.of P hP) =
+      rightTensorEnd k (End N) B_YY (PropSplitK0.of P hP) + PropSplitK0.of P hP
     rw [hP_eq]
-    obtain ⟨PB, hPB, ⟨iB⟩, hEqB⟩ := rightProjEnd_bimodOfFunctor_yonR N D_Γ E.XX hX
-    obtain ⟨PYY, hPYY, ⟨iYY⟩, hEqYY⟩ := rightProjEnd_bimodOfFunctor_yonR N D_Γ E.YY hX
+    obtain ⟨PB, hPB, ⟨iB⟩, hEqB⟩ := rightTensorEnd_bimodOfFunctor_yonR (k := k) N E.XX hX
+    obtain ⟨PYY, hPYY, ⟨iYY⟩, hEqYY⟩ := rightTensorEnd_bimodOfFunctor_yonR (k := k) N E.YY hX
     rw [hEqB, hEqYY]
     have hX_in_𝒳 : 𝒳 X := inAdd_N_subset_𝒳 hRes E hX
     obtain ⟨sX, rX, hsX, hιrX, hsumX, hsrX⟩ := E.alpha_splits_of_mem hRes hX_in_𝒳
@@ -2747,23 +3080,23 @@ theorem resolvingPICSplit_main
       PropSplitK0.of_congr hPYY (yonRFunctor_isRightProj (k := k) N hYYX_in_N) iYY,
       PropSplitK0.of_congr (yonRFunctor_isRightProj (k := k) N hXX_in_N) hBipProj
         ((yonRFunctor k N).mapIso eXX ≪≫ additiveMapBiprodIso (yonRFunctor k N) X (E.YY.obj X)),
-      PropSplitK0.of_biprod (yonRFunctor_isRightProj (k := k) N hX) (yonRFunctor_isRightProj (k := k) N hYYX_in_N) hBipProj,
+      PropSplitK0.of_biprod (yonRFunctor_isRightProj (k := k) N hX)
+        (yonRFunctor_isRightProj (k := k) N hYYX_in_N) hBipProj,
       add_comm]
-  have hLeft_B_eq : D_Γ.leftProjEnd B = D_Γ.leftProjEnd B_YY + LinearMap.id := by
-    suffices hAdd : (D_Γ.leftProjEnd B).toAddMonoidHom =
-        (D_Γ.leftProjEnd B_YY + LinearMap.id).toAddMonoidHom by
+  have hLeft_B_eq : leftTensorEnd k (End N) B = leftTensorEnd k (End N) B_YY + LinearMap.id := by
+    suffices hAdd : (leftTensorEnd k (End N) B).toAddMonoidHom =
+        (leftTensorEnd k (End N) B_YY + LinearMap.id).toAddMonoidHom by
       apply LinearMap.ext; intro x; exact DFunLike.congr_fun hAdd x
-    apply PropSplitK0.hom_ext
-    intro Q hQ
+    apply PropSplitK0.hom_ext; intro Q hQ
     obtain ⟨X, hX, ⟨eXQ⟩⟩ := yonLFunctor_essSurj_isLeftProj (k := k) N Q hQ
     have hQ_eq : PropSplitK0.of Q hQ =
         PropSplitK0.of ((yonLFunctor k N).obj (Opposite.op X)) (yonLFunctor_isLeftProj (k := k) N hX) :=
       PropSplitK0.of_congr hQ (yonLFunctor_isLeftProj (k := k) N hX) eXQ.symm
-    change D_Γ.leftProjEnd B (PropSplitK0.of Q hQ) =
-      D_Γ.leftProjEnd B_YY (PropSplitK0.of Q hQ) + PropSplitK0.of Q hQ
+    change leftTensorEnd k (End N) B (PropSplitK0.of Q hQ) =
+      leftTensorEnd k (End N) B_YY (PropSplitK0.of Q hQ) + PropSplitK0.of Q hQ
     rw [hQ_eq]
-    obtain ⟨BQ, hBQ, ⟨iB⟩, hEqB⟩ := leftProjEnd_bimodOfFunctor_yonL N D_Γ E.XX hX
-    obtain ⟨BYYQ, hBYYQ, ⟨iYY⟩, hEqYY⟩ := leftProjEnd_bimodOfFunctor_yonL N D_Γ E.YY hX
+    obtain ⟨BQ, hBQ, ⟨iB⟩, hEqB⟩ := leftTensorEnd_bimodOfFunctor_yonL (k := k) N E.XX hX
+    obtain ⟨BYYQ, hBYYQ, ⟨iYY⟩, hEqYY⟩ := leftTensorEnd_bimodOfFunctor_yonL (k := k) N E.YY hX
     rw [hEqB, hEqYY]
     obtain ⟨eSplit⟩ := hB_leftSplit X hX
     have : Projective BYYQ := hBYYQ
@@ -2772,53 +3105,7 @@ theorem resolvingPICSplit_main
       inferInstanceAs (Projective _)
     let Q_X : LeftMod (End N) := (yonLFunctor k N).obj (Opposite.op X)
     let eProd : (BYYQ ⊞ Q_X).obj ≅ ModuleCat.of (End N) (BYYQ.obj × Q_X.obj) :=
-      { hom := ModuleCat.ofHom
-          { toFun := fun z => ((biprod.fst : BYYQ ⊞ Q_X ⟶ BYYQ).hom.hom z,
-              (biprod.snd : BYYQ ⊞ Q_X ⟶ Q_X).hom.hom z)
-            map_add' := fun z₁ z₂ => Prod.ext (map_add _ z₁ z₂) (map_add _ z₁ z₂)
-            map_smul' := fun r z => Prod.ext (LinearMap.map_smul _ r z) (LinearMap.map_smul _ r z) }
-        inv := ModuleCat.ofHom
-          { toFun := fun p => (biprod.inl : BYYQ ⟶ BYYQ ⊞ Q_X).hom.hom p.1 +
-              (biprod.inr : Q_X ⟶ BYYQ ⊞ Q_X).hom.hom p.2
-            map_add' := fun p₁ p₂ => by
-              change (biprod.inl : BYYQ ⟶ BYYQ ⊞ Q_X).hom.hom (p₁.1 + p₂.1) +
-                  (biprod.inr : Q_X ⟶ BYYQ ⊞ Q_X).hom.hom (p₁.2 + p₂.2) = _
-              rw [map_add, map_add]; abel
-            map_smul' := fun r p => by
-              change (biprod.inl : BYYQ ⟶ BYYQ ⊞ Q_X).hom.hom (r • p.1) +
-                  (biprod.inr : Q_X ⟶ BYYQ ⊞ Q_X).hom.hom (r • p.2) = _
-              rw [LinearMap.map_smul, LinearMap.map_smul, smul_add]; rfl }
-        hom_inv_id := by
-          apply ModuleCat.hom_ext; apply LinearMap.ext; intro z
-          exact congrArg (fun h : BYYQ ⊞ Q_X ⟶ BYYQ ⊞ Q_X => h.hom.hom z)
-            (biprod.total (X := BYYQ) (Y := Q_X))
-        inv_hom_id := by
-          apply ModuleCat.hom_ext; apply LinearMap.ext; rintro ⟨a, b⟩
-          refine Prod.ext ?_ ?_
-          · change (biprod.fst : BYYQ ⊞ Q_X ⟶ BYYQ).hom.hom
-              ((biprod.inl : BYYQ ⟶ BYYQ ⊞ Q_X).hom.hom a +
-               (biprod.inr : Q_X ⟶ BYYQ ⊞ Q_X).hom.hom b) = a
-            rw [map_add]
-            have h1 := congrArg (fun h : BYYQ ⟶ BYYQ => h.hom.hom a)
-              (biprod.inl_fst (X := BYYQ) (Y := Q_X))
-            have h2 := congrArg (fun h : Q_X ⟶ BYYQ => h.hom.hom b)
-              (biprod.inr_fst (X := BYYQ) (Y := Q_X))
-            change ((biprod.inl : BYYQ ⟶ BYYQ ⊞ Q_X) ≫ (biprod.fst : BYYQ ⊞ Q_X ⟶ BYYQ)).hom.hom a +
-              ((biprod.inr : Q_X ⟶ BYYQ ⊞ Q_X) ≫ (biprod.fst : BYYQ ⊞ Q_X ⟶ BYYQ)).hom.hom b = a
-            rw [h1, h2]
-            exact add_zero a
-          · change (biprod.snd : BYYQ ⊞ Q_X ⟶ Q_X).hom.hom
-              ((biprod.inl : BYYQ ⟶ BYYQ ⊞ Q_X).hom.hom a +
-               (biprod.inr : Q_X ⟶ BYYQ ⊞ Q_X).hom.hom b) = b
-            rw [map_add]
-            have h1 := congrArg (fun h : BYYQ ⟶ Q_X => h.hom.hom a)
-              (biprod.inl_snd (X := BYYQ) (Y := Q_X))
-            have h2 := congrArg (fun h : Q_X ⟶ Q_X => h.hom.hom b)
-              (biprod.inr_snd (X := BYYQ) (Y := Q_X))
-            change ((biprod.inl : BYYQ ⟶ BYYQ ⊞ Q_X) ≫ (biprod.snd : BYYQ ⊞ Q_X ⟶ Q_X)).hom.hom a +
-              ((biprod.inr : Q_X ⟶ BYYQ ⊞ Q_X) ≫ (biprod.snd : BYYQ ⊞ Q_X ⟶ Q_X)).hom.hom b = b
-            rw [h1, h2]
-            exact zero_add b }
+      LinearEquiv.toModuleIso (fgBiprodProdEquiv BYYQ Q_X)
     let eMid : ModuleCat.of (End N) (HomToFMod N E.YY X × YonLMod N X) ≅
         ModuleCat.of (End N) (BYYQ.obj × Q_X.obj) :=
       LinearEquiv.toModuleIso (LinearEquiv.prodCongr
@@ -2836,16 +3123,15 @@ theorem resolvingPICSplit_main
       fgIsoMk (iB ≪≫ LinearEquiv.toModuleIso eSplit ≪≫ eMid ≪≫ eProd.symm)
     rw [PropSplitK0.of_congr hBQ hBipProj eFinal,
       PropSplitK0.of_biprod hBYYQ (yonLFunctor_isLeftProj (k := k) N hX) hBipProj]
-  -- 3b: Compute `Matrix.trace (D_Γ.rightMatrix B_YY) = LinearMap.trace ℤ _ (E.YY_injEnd hRes Idata)`.
-  have hTraceR : Matrix.trace (D_Γ.rightMatrix B_YY) =
+  -- Compute `tr_r(B_YY) = tr(YY_* | K₀^sp(ℐ(𝒳)))`.
+  let eCoordR : PropSplitK0 (isRightProj (End N)) ≃ₗ[ℤ] (Fin Ndata.rank → ℤ) :=
+    ((yonRK0Equiv k N).symm.trans Ndata.equiv).toIntLinearEquiv
+  have hTraceR : LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B_YY) =
       LinearMap.trace ℤ (Fin Idata.rank → ℤ) (E.YY_injEnd hRes Idata) := by
-    rw [← D_Γ.trace_rightProjEnd B_YY]
-    let eCoord : PropSplitK0 (isRightProj (End N)) ≃ₗ[ℤ] (Fin Ndata.rank → ℤ) :=
-      ((yonRK0Equiv k N).symm.trans Ndata.equiv).toIntLinearEquiv
     let fR : (Fin Ndata.rank → ℤ) →ₗ[ℤ] (Fin Ndata.rank → ℤ) :=
-      eCoord.conj (D_Γ.rightProjEnd B_YY)
-    have hconj : LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (D_Γ.rightProjEnd B_YY) =
-        LinearMap.trace ℤ (Fin Ndata.rank → ℤ) fR := (LinearMap.trace_conj' _ eCoord).symm
+      eCoordR.conj (rightTensorEnd k (End N) B_YY)
+    have hconj : LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B_YY) =
+        LinearMap.trace ℤ (Fin Ndata.rank → ℤ) fR := (LinearMap.trace_conj' _ eCoordR).symm
     rw [hconj, trace_fin_pi_eq_sum fR, trace_fin_pi_eq_sum (E.YY_injEnd hRes Idata)]
     have hfR_single : ∀ a : Fin Ndata.rank,
         fR (Pi.single a 1) = Ndata.equiv (PropSplitK0.of (E.YY.obj (Ndata.rep a))
@@ -2858,25 +3144,20 @@ theorem resolvingPICSplit_main
       have hYYX_in_N : InAdd N (E.YY.obj X) :=
         inAdd_I_le_inAdd_N I ((E.isSubcatInjective_eq_inAdd_injCogen hRes) ▸
           E.YY_mem_isSubcatInjective_of_mem hRes hX_in_𝒳)
-      change Ndata.equiv ((yonRK0Equiv k N).symm (D_Γ.rightProjEnd B_YY
+      change Ndata.equiv ((yonRK0Equiv k N).symm (rightTensorEnd k (End N) B_YY
         (yonRK0Equiv k N (Ndata.equiv.symm (Pi.single a 1))))) = _
       rw [Ndata.equiv_symm_single a, yonRK0Equiv_of N hX]
-      obtain ⟨PYY, hPYY, ⟨iYY⟩, hEqYY⟩ := rightProjEnd_bimodOfFunctor_yonR N D_Γ E.YY hX
+      obtain ⟨PYY, hPYY, ⟨iYY⟩, hEqYY⟩ := rightTensorEnd_bimodOfFunctor_yonR (k := k) N E.YY hX
       rw [hEqYY, PropSplitK0.of_congr hPYY (yonRFunctor_isRightProj (k := k) N hYYX_in_N) iYY,
         ← yonRK0Equiv_of N hYYX_in_N, AddEquiv.symm_apply_apply]
-    -- Map `Fin Idata.rank ↪ Fin Ndata.rank` sending `b` to the unique `a` with `Ndata.rep a ≅ Idata.rep b`.
     have hEmbExists : ∀ b : Fin Idata.rank, ∃ a : Fin Ndata.rank,
         Nonempty (Idata.rep b ≅ Ndata.rep a) := fun b =>
       Ndata.exists_rep (Idata.rep b) (inAdd_I_le_inAdd_N I (Idata.rep_mem b)) (Idata.rep_ind b)
     choose emb hemb using hEmbExists
     have hemb_inj : Function.Injective emb := by
-      intro b₁ b₂ hEq
-      by_contra hne
-      obtain ⟨e₁⟩ := hemb b₁
-      obtain ⟨e₂⟩ := hemb b₂
+      intro b₁ b₂ hEq; by_contra hne
+      obtain ⟨e₁⟩ := hemb b₁; obtain ⟨e₂⟩ := hemb b₂
       exact (Idata.rep_not_iso hne).false (e₁ ≪≫ eqToIso (congrArg Ndata.rep hEq) ≪≫ e₂.symm)
-    -- Show that for `M ∈ InAdd I` decomposed as `⨁ L` in `Idata`, `Ndata.equiv [M]` is supported
-    -- on `range emb`, with `(Ndata.equiv [M]) (emb b) = (Idata.equiv [M]) b`!
     have hCoordMatch : ∀ (M : RightMod Λ) (hM : InAdd I M),
         (∀ a : Fin Ndata.rank, (∀ b, emb b ≠ a) →
           Ndata.equiv (PropSplitK0.of M (inAdd_I_le_inAdd_N I hM)) a = 0) ∧
@@ -2907,7 +3188,6 @@ theorem resolvingPICSplit_main
           Idata.equiv_of_biproduct L M hM hIsoI b]
         congr 1; apply congrArg Finset.card
         exact Finset.filter_congr fun c _ => hemb_inj.eq_iff
-    -- Now compare the two sums!
     have hSumEq : ∑ a : Fin Ndata.rank, fR (Pi.single a 1) a =
         ∑ b : Fin Idata.rank, fR (Pi.single (emb b) 1) (emb b) := by
       rw [← Finset.sum_image (f := fun a => fR (Pi.single a 1) a) (g := emb)
@@ -2933,7 +3213,6 @@ theorem resolvingPICSplit_main
       (E.isSubcatInjective_eq_inAdd_injCogen hRes) ▸
         E.YY_mem_isSubcatInjective_of_mem hRes (inAdd_N_subset_𝒳 hRes E (inAdd_I_le_inAdd_N I (Idata.rep_mem b)))
     rw [PropSplitK0.of_congr hYY_emb_I hYY_rep_I (E.YY.mapIso eb.symm)]
-    -- Match with `(E.YY_injEnd hRes Idata) (Pi.single b 1) b`!
     dsimp only [ExactApproxData.YY_injEnd]
     change Idata.equiv (PropSplitK0.of (E.YY.obj (Idata.rep b)) hYY_rep_I) b =
       Idata.equiv (propSplitK0Cast (E.isSubcatInjective_eq_inAdd_injCogen hRes)
@@ -2947,30 +3226,26 @@ theorem resolvingPICSplit_main
         propSplitK0Cast h (PropSplitK0.of X hX) = PropSplitK0.of X (h ▸ hX) := by
       rintro P _ rfl X hX; rfl
     rw [hCast, E.YY_injSplitK0_of hRes, hCastFwd]
-  -- 3c: Compute `Matrix.trace (D_Γ.leftMatrix B_YY) = LinearMap.trace ℤ _ (E.YY_modEnd D)`.
-  have hTraceL : Matrix.trace (D_Γ.leftMatrix B_YY) =
+  -- Compute `tr_l(B_YY) = tr(YY_* | K₀(mod Λ))`.
+  let eCoordL : PropSplitK0 (isLeftProj (End N)) ≃ₗ[ℤ] (Fin Ndata.rank → ℤ) :=
+    ((yonLK0Equiv k N).symm.trans Ndata.equiv).toIntLinearEquiv
+  have hTraceL : LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B_YY) =
       LinearMap.trace ℤ (Fin D.m → ℤ) (E.YY_modEnd D) := by
-    rw [← D_Γ.trace_leftProjEnd B_YY]
-    let eCoord : PropSplitK0 (isLeftProj (End N)) ≃ₗ[ℤ] (Fin Ndata.rank → ℤ) :=
-      ((yonLK0Equiv k N).symm.trans Ndata.equiv).toIntLinearEquiv
     let fL : (Fin Ndata.rank → ℤ) →ₗ[ℤ] (Fin Ndata.rank → ℤ) :=
-      eCoord.conj (D_Γ.leftProjEnd B_YY)
-    have hconj : LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (D_Γ.leftProjEnd B_YY) =
-        LinearMap.trace ℤ (Fin Ndata.rank → ℤ) fL := (LinearMap.trace_conj' _ eCoord).symm
+      eCoordL.conj (leftTensorEnd k (End N) B_YY)
+    have hconj : LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B_YY) =
+        LinearMap.trace ℤ (Fin Ndata.rank → ℤ) fL := (LinearMap.trace_conj' _ eCoordL).symm
     rw [hconj, trace_fin_pi_eq_sum fL, trace_fin_pi_eq_sum (E.YY_modEnd D)]
     have hProjInd : ∀ j : Fin D.m, Statement.IsIndecomposable (indecProjRight D j) := by
       intro j
       have hZeroOfHomZero : ∀ (A : RightMod Λ),
           (∀ i : Fin D.m, Module.finrank k (A ⟶ simpleRight D i) = 0) → IsZero A := by
-        intro A hA
-        by_contra hnz
+        intro A hA; by_contra hnz
         have hNontriv : Nontrivial A.obj := by
-          by_contra hsub
-          rw [not_nontrivial_iff_subsingleton] at hsub
+          by_contra hsub; rw [not_nontrivial_iff_subsingleton] at hsub
           exact hnz ((Limits.IsZero.iff_id_eq_zero A).mpr (by
-            apply FGModuleCat.hom_ext; apply LinearMap.ext; intro x
-            exact Subsingleton.elim x 0))
-        have hneProp : ({ N : Submodule Λᵐᵒᵖ A.obj | N ≠ ⊤ }).Nonempty := ⟨⊥, bot_ne_top⟩
+            apply FGModuleCat.hom_ext; apply LinearMap.ext; intro x; exact Subsingleton.elim x 0))
+        have hneProp : ({ M : Submodule Λᵐᵒᵖ A.obj | M ≠ ⊤ }).Nonempty := ⟨⊥, bot_ne_top⟩
         obtain ⟨M, hMne, hMmax⟩ := WellFounded.has_min
           (wellFounded_gt (α := Submodule Λᵐᵒᵖ A.obj)) _ hneProp
         have : IsSimpleModule Λᵐᵒᵖ (A.obj ⧸ M) := by
@@ -3044,10 +3319,8 @@ theorem resolvingPICSplit_main
       Ndata.exists_rep (indecProjRight D j) (indecProjRight_inAdd_N D I j) (hProjInd j)
     choose embP hembP using hEmbP
     have hembP_inj : Function.Injective embP := by
-      intro j₁ j₂ hEq
-      by_contra hne
-      obtain ⟨e₁⟩ := hembP j₁
-      obtain ⟨e₂⟩ := hembP j₂
+      intro j₁ j₂ hEq; by_contra hne
+      obtain ⟨e₁⟩ := hembP j₁; obtain ⟨e₂⟩ := hembP j₂
       let eIso : indecProjRight D j₁ ≅ indecProjRight D j₂ :=
         e₁ ≪≫ eqToIso (congrArg Ndata.rep hEq) ≪≫ e₂.symm
       let eHom : (indecProjRight D j₁ ⟶ simpleRight D j₁) ≃ₗ[k]
@@ -3067,10 +3340,10 @@ theorem resolvingPICSplit_main
       let X := Ndata.rep a
       have hX := Ndata.rep_mem a
       have hX_in_𝒳 : 𝒳 X := inAdd_N_subset_𝒳 hRes E hX
-      change Ndata.equiv ((yonLK0Equiv k N).symm (D_Γ.leftProjEnd B_YY
+      change Ndata.equiv ((yonLK0Equiv k N).symm (leftTensorEnd k (End N) B_YY
         (yonLK0Equiv k N (Ndata.equiv.symm (Pi.single a 1))))) = _
       rw [Ndata.equiv_symm_single a, yonLK0Equiv_of N hX]
-      obtain ⟨BYYQ, hBYYQ, ⟨iYY⟩, hEqYY⟩ := leftProjEnd_bimodOfFunctor_yonL N D_Γ E.YY hX
+      obtain ⟨BYYQ, hBYYQ, ⟨iYY⟩, hEqYY⟩ := leftTensorEnd_bimodOfFunctor_yonL (k := k) N E.YY hX
       rw [hEqYY]
       obtain ⟨eLeft⟩ := homToFMod_YY_leftIso D E hRes N hX_in_𝒳
       let d (j : Fin D.m) := Module.finrank k (X ⟶ E.YY.obj (simpleRight D j))
@@ -3091,13 +3364,11 @@ theorem resolvingPICSplit_main
             ⟨biproduct.ι (fun _ : Fin (d j) => indecProjRight D j) t ≫
               biproduct.ι (fun j : Fin D.m => ⨁ fun _ : Fin (d j) => indecProjRight D j) j ≫ u.val⟩
           left_inv := fun v => by
-            funext j t; apply YonLMod.ext
-            dsimp only []
+            funext j t; apply YonLMod.ext; dsimp only []
             rw [biproduct.ι_desc, biproduct.ι_desc]
           right_inv := fun u => by
             apply YonLMod.ext; apply biproduct.hom_ext'; intro j
-            rw [biproduct.ι_desc]; apply biproduct.hom_ext'; intro t
-            rw [biproduct.ι_desc]
+            rw [biproduct.ι_desc]; apply biproduct.hom_ext'; intro t; rw [biproduct.ι_desc]
           map_add' := fun v₁ v₂ => by
             apply YonLMod.ext; apply biproduct.hom_ext'; intro j
             change biproduct.ι _ j ≫ biproduct.desc (fun j => biproduct.desc fun t => (v₁ j t).val + (v₂ j t).val) =
@@ -3140,10 +3411,7 @@ theorem resolvingPICSplit_main
                     biproduct.ι (fun j : Fin D.m => ⨁ fun _ : Fin (d j) => indecProjRight D j) (eSig c').1) =
                 biproduct.ι (fun _ : Fin (d p.1) => indecProjRight D p.1) p.2 ≫
                 biproduct.ι (fun j : Fin D.m => ⨁ fun _ : Fin (d j) => indecProjRight D j) p.1 := by
-              intro p c hc
-              rw [biproduct.ι_desc]
-              cases hc
-              simp
+              intro p c hc; rw [biproduct.ι_desc]; cases hc; simp
             simpa [Category.assoc] using hstep ⟨j, t⟩ (eSig.symm ⟨j, t⟩) (eSig.apply_symm_apply ⟨j, t⟩)
           inv_hom_id := by
             apply biproduct.hom_ext'; intro c
@@ -3205,7 +3473,6 @@ theorem resolvingPICSplit_main
         symm
         exact Finset.sum_eq_zero fun j _ => by
           rw [Pi.smul_apply, Pi.single_eq_of_ne (Ne.symm (hex j)), smul_zero]
-    -- Now evaluate the trace sum!
     have hSumEq : ∑ a : Fin Ndata.rank, fL (Pi.single a 1) a =
         ∑ j : Fin D.m, fL (Pi.single (embP j) 1) (embP j) := by
       rw [← Finset.sum_image (f := fun a => fL (Pi.single a 1) a) (g := embP)
@@ -3235,33 +3502,162 @@ theorem resolvingPICSplit_main
     · intro j' _ hne
       rw [Pi.smul_apply, Pi.single_eq_of_ne (fun h => hne (hembP_inj h).symm), smul_zero]
     · intro h; exact absurd (Finset.mem_univ j) h
-  -- Deduce `rank K₀(𝒳) - D.m = tr(leftMatrix B) - tr(rightMatrix B)`!
-  obtain ⟨hFreeK0, hRankDiff⟩ := E.exactK0_free_and_rank_formula hRes D Idata
-  have hTraceDiff : (Module.finrank ℤ (SubcatExactK0 𝒳) : ℤ) - (D.m : ℤ) =
-      Matrix.trace (D_Γ.leftMatrix B) - Matrix.trace (D_Γ.rightMatrix B) := by
-    have : Module.Finite ℤ (PropSplitK0 (isLeftProj (End N))) :=
-      Module.Finite.equiv D_Γ.leftProjK0Equiv.toIntLinearEquiv.symm
-    have : Module.Free ℤ (PropSplitK0 (isLeftProj (End N))) :=
-      Module.Free.of_equiv D_Γ.leftProjK0Equiv.toIntLinearEquiv.symm
-    have : Module.Finite ℤ (PropSplitK0 (isRightProj (End N))) :=
-      Module.Finite.equiv D_Γ.op.leftProjK0Equiv.toIntLinearEquiv.symm
-    have : Module.Free ℤ (PropSplitK0 (isRightProj (End N))) :=
-      Module.Free.of_equiv D_Γ.op.leftProjK0Equiv.toIntLinearEquiv.symm
-    have hL : Matrix.trace (D_Γ.leftMatrix B) = Matrix.trace (D_Γ.leftMatrix B_YY) + (D_Γ.m : ℤ) := by
-      rw [← D_Γ.trace_leftProjEnd B, hLeft_B_eq, map_add, D_Γ.trace_leftProjEnd B_YY,
-        LinearMap.trace_id]
-      have hfin : Module.finrank ℤ (PropSplitK0 (isLeftProj (End N))) = D_Γ.m := by
-        rw [D_Γ.leftProjK0Equiv.toIntLinearEquiv.finrank_eq, Module.finrank_fin_fun]
-      rw [hfin]
-    have hR : Matrix.trace (D_Γ.rightMatrix B) = Matrix.trace (D_Γ.rightMatrix B_YY) + (D_Γ.m : ℤ) := by
-      rw [← D_Γ.trace_rightProjEnd B, hRight_B_eq, map_add, D_Γ.trace_rightProjEnd B_YY,
-        LinearMap.trace_id]
-      have hfin : Module.finrank ℤ (PropSplitK0 (isRightProj (End N))) = D_Γ.m := by
-        change Module.finrank ℤ (PropSplitK0 (isLeftProj (End N)ᵐᵒᵖ)) = D_Γ.op.m
-        rw [D_Γ.op.leftProjK0Equiv.toIntLinearEquiv.finrank_eq, Module.finrank_fin_fun]
-      rw [hfin]
-    omega
-  -- Step 4 (Proposition 4.4): Build contractions `εL, εR` and prove `IsStablyIso k (End N) εL` & `εR`!
+  obtain ⟨_, hRankDiff⟩ := E.exactK0_free_and_rank_formula hRes D Idata
+  have : Module.Finite ℤ (PropSplitK0 (isLeftProj (End N))) :=
+    Module.Finite.equiv eCoordL.symm
+  have : Module.Free ℤ (PropSplitK0 (isLeftProj (End N))) :=
+    Module.Free.of_equiv eCoordL.symm
+  have : Module.Finite ℤ (PropSplitK0 (isRightProj (End N))) :=
+    Module.Finite.equiv eCoordR.symm
+  have : Module.Free ℤ (PropSplitK0 (isRightProj (End N))) :=
+    Module.Free.of_equiv eCoordR.symm
+  have hL_shift : LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B) =
+      LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B_YY) +
+        (Ndata.rank : ℤ) := by
+    rw [hLeft_B_eq, map_add, LinearMap.trace_id]
+    have hfin : Module.finrank ℤ (PropSplitK0 (isLeftProj (End N))) = Ndata.rank := by
+      rw [eCoordL.finrank_eq, Module.finrank_fin_fun]
+    rw [hfin]
+  have hR_shift : LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B) =
+      LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B_YY) +
+        (Ndata.rank : ℤ) := by
+    rw [hRight_B_eq, map_add, LinearMap.trace_id]
+    have hfin : Module.finrank ℤ (PropSplitK0 (isRightProj (End N))) = Ndata.rank := by
+      rw [eCoordR.finrank_eq, Module.finrank_fin_fun]
+    rw [hfin]
+  have hDiff1 : (Module.finrank ℤ (SubcatExactK0 𝒳) : ℤ) - (D.m : ℤ) =
+      LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B_YY) -
+      LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B_YY) := by
+    rw [hTraceL, hTraceR]; exact hRankDiff
+  have hDiff2 : LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B_YY) -
+      LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B_YY) =
+      LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B) -
+      LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B) := by
+    rw [hL_shift, hR_shift]; ring
+  exact ⟨hBYY_projL, hBYY_projR, hB_projL, hB_projR, hTraceR, hTraceL, hDiff1, hDiff2⟩
+
+/-- Bundled bimodule contraction data for **Proposition 4.4**, showing that `ε_L` and `ε_R` are
+split epimorphisms of `End N`-bimodules with projective bimodule kernels `B_{XX ∘ YY}` and
+`B_{YY ∘ XX}` (hence stably invertible), without any splitness hypothesis on `End N`. -/
+structure ContractionData [IsArtinianRing Λᵐᵒᵖ] (D : SplitData k Λ)
+    {𝒳 : ObjectProperty (RightMod Λ)} (hRes : IsResolving 𝒳) (E : ExactApproxData k Λ 𝒳) where
+  ε : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+      BimodHom (End N) (BimodOfFunctor N E.XX) (End N)
+  εL : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+       letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       BimodHom (End N) (BalancedTensor k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX))
+         (BimodOfFunctor N E.XX)
+  εR : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+       letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       BimodHom (End N) (BalancedTensor k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX))
+         (BimodOfFunctor N E.XX)
+  hεL : ∀ x y, εL.toFun (BalancedTensor.tmul x y) = ε.toFun x • y
+  hεR : ∀ x y, εR.toFun (BalancedTensor.tmul x y) = MulOpposite.op (ε.toFun y) • x
+  secL : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+         letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+         letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+         BimodHom (End N) (BimodOfFunctor N E.XX)
+           (BalancedTensor k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX))
+  secR : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+         letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+         letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+         BimodHom (End N) (BimodOfFunctor N E.XX)
+           (BalancedTensor k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX))
+  hεL_sec : ∀ b, εL.toFun (secL.toFun b) = b
+  hεR_sec : ∀ b, εR.toFun (secR.toFun b) = b
+  ιL : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+       letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       BimodHom (End N) (BimodOfFunctor N (E.YY ⋙ E.XX))
+         (BalancedTensor k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX))
+  rL : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+       letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       BimodHom (End N) (BalancedTensor k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX))
+         (BimodOfFunctor N (E.YY ⋙ E.XX))
+  hεL_ιL : ∀ z, εL.toFun (ιL.toFun z) = 0
+  hrL_ιL : ∀ z, rL.toFun (ιL.toFun z) = z
+  hsplitL : ∀ w, ιL.toFun (rL.toFun w) + secL.toFun (εL.toFun w) = w
+  dL : ℕ
+  sFL : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+        BimodHom (End N) (BimodOfFunctor N (E.YY ⋙ E.XX)) (Fin dL → FreeBimod k (End N))
+  rFL : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+        BimodHom (End N) (Fin dL → FreeBimod k (End N)) (BimodOfFunctor N (E.YY ⋙ E.XX))
+  hretL : ∀ z, rFL.toFun (sFL.toFun z) = z
+  ιR : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+       letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       BimodHom (End N) (BimodOfFunctor N (E.XX ⋙ E.YY))
+         (BalancedTensor k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX))
+  rR : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+       letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+       BimodHom (End N) (BalancedTensor k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX))
+         (BimodOfFunctor N (E.XX ⋙ E.YY))
+  hεR_ιR : ∀ z, εR.toFun (ιR.toFun z) = 0
+  hrR_ιR : ∀ z, rR.toFun (ιR.toFun z) = z
+  hsplitR : ∀ w, ιR.toFun (rR.toFun w) + secR.toFun (εR.toFun w) = w
+  dR : ℕ
+  sFR : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+        BimodHom (End N) (BimodOfFunctor N (E.XX ⋙ E.YY)) (Fin dR → FreeBimod k (End N))
+  rFR : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+        BimodHom (End N) (Fin dR → FreeBimod k (End N)) (BimodOfFunctor N (E.XX ⋙ E.YY))
+  hretR : ∀ z, rFR.toFun (sFR.toFun z) = z
+  hIsoL : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+          letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+          letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+          IsStablyIso k (End N) εL
+  hIsoR : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
+          letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+          letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
+          IsStablyIso k (End N) εR
+
+/-- **Proposition 4.4**: Over any field `k`, for a split finite-dimensional `k`-algebra `Λ`
+(`D : SplitData k Λ`), a resolving subcategory `𝒳 ⊆ mod Λ`, and an exact approximation package
+`E : ExactApproxData k Λ 𝒳` (without any splitness hypothesis on `End N`), the contractions
+`ε_L, ε_R : B ⊗_Γ B → B` are split epimorphisms of `Γ`-bimodules whose kernels are isomorphic as
+`Γ`-bimodules to `B_{XX ∘ YY}` (`BimodOfFunctor N (E.YY ⋙ E.XX)`) and `B_{YY ∘ XX}`
+(`BimodOfFunctor N (E.XX ⋙ E.YY)`), both of which are projective `Γ`-bimodules. In particular,
+`ε_L` and `ε_R` are stably invertible. -/
+theorem prop_contractions [IsArtinianRing Λᵐᵒᵖ] (D : SplitData k Λ)
+    {𝒳 : ObjectProperty (RightMod Λ)} (hRes : IsResolving 𝒳) (E : ExactApproxData k Λ 𝒳) :
+    Nonempty (ContractionData D hRes E) := by
+  let ΛMod : RightMod Λ := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ
+  let I := E.injCogen
+  let N := ΛMod ⊞ I
+  let B := BimodOfFunctor N E.XX
+  have hN_in_𝒳 : 𝒳 N := inAdd_N_subset_𝒳 hRes E (inAdd_self N)
+  have hYYN_in_N : InAdd N (E.YY.obj N) :=
+    inAdd_I_le_inAdd_N I ((E.isSubcatInjective_eq_inAdd_injCogen hRes) ▸
+      E.YY_mem_isSubcatInjective_of_mem hRes hN_in_𝒳)
+  obtain ⟨sN, rN, hsN, hιrN, hsumN, hsrN⟩ := E.alpha_splits_of_mem hRes hN_in_𝒳
+  have hXXN_in_N : InAdd N (E.XX.obj N) := by
+    let eXXN : E.XX.obj N ≅ N ⊞ E.YY.obj N :=
+      { hom := biprod.lift (E.α.app N) rN
+        inv := biprod.desc sN (E.ι.app N)
+        hom_inv_id := by rw [biprod.lift_desc, add_comm]; exact hsumN
+        inv_hom_id := by
+          apply biprod.hom_ext'
+          · apply biprod.hom_ext
+            · rw [biprod.inl_desc_assoc, Category.assoc, biprod.lift_fst, hsN,
+                Category.comp_id, biprod.inl_fst]
+            · rw [biprod.inl_desc_assoc, Category.assoc, biprod.lift_snd, hsrN,
+                Category.comp_id, biprod.inl_snd]
+          · apply biprod.hom_ext
+            · rw [biprod.inr_desc_assoc, Category.assoc, biprod.lift_fst, E.ι_α N,
+                Category.comp_id, biprod.inr_fst]
+            · rw [biprod.inr_desc_assoc, Category.assoc, biprod.lift_snd, hιrN,
+                Category.comp_id, biprod.inr_snd] }
+    exact (inAdd_closedUnderIso N).of_iso eXXN.symm (inAdd_biprod N (inAdd_self N) hYYN_in_N)
+  let ε : BimodHom (End N) B (End N) :=
+    { toFun := fun b => End.of (b.val ≫ E.α.app N)
+      map_add' := fun _ _ => End.ext (Preadditive.add_comp _ _ _ _ _ _)
+      map_smul_left' := fun a b => End.ext (by
+        change (b.val ≫ E.XX.map a.asHom) ≫ E.α.app N = (b.val ≫ E.α.app N) ≫ a.asHom
+        rw [Category.assoc, E.α.naturality a.asHom, Category.assoc]; rfl)
+      map_smul_right' := fun c b => End.ext (Category.assoc c.unop.asHom b.val (E.α.app N)) }
   let eBRk : B ≃ₗ[k] YonRMod N (E.XX.obj N) :=
     { toFun := fun b => ⟨b.val⟩, invFun := fun u => ⟨u.val⟩,
       left_inv := fun _ => rfl, right_inv := fun _ => rfl,
@@ -3322,9 +3718,8 @@ theorem resolvingPICSplit_main
     { toFun := eBBk, map_add' := eBBk.map_add,
       map_smul_left' := heBB_left, map_smul_right' := heBB_right }
   let eBBInv : BimodHom (End N) (BimodOfFunctor N (E.XX ⋙ E.XX)) (BalancedTensor k (End N) B B) :=
-    { toFun := eBBk.symm
-      map_add' := eBBk.symm.map_add
-      map_smul_left' := fun a x => eBBk.injective (by rw [eBBk.apply_symm_apply, heBB_left, eBBk.apply_symm_apply])
+    { toFun := eBBk.symm, map_add' := eBBk.symm.map_add,
+      map_smul_left' := fun a x => eBBk.injective (by rw [eBBk.apply_symm_apply, heBB_left, eBBk.apply_symm_apply]),
       map_smul_right' := fun c x => eBBk.injective (by rw [eBBk.apply_symm_apply, heBB_right, eBBk.apply_symm_apply]) }
   let εL : BimodHom (End N) (BalancedTensor k (End N) B B) B :=
     { toFun := fun w => εL_on_XX2.toFun (eBBHom.toFun w)
@@ -3345,81 +3740,95 @@ theorem resolvingPICSplit_main
       change (y.val ≫ E.XX.map x.val) ≫ E.α.app (E.XX.obj N) = (y.val ≫ E.α.app N) ≫ x.val
       rw [Category.assoc, Category.assoc]
       exact congrArg (y.val ≫ ·) (E.α.naturality x.val))
-  have hIsoL : IsStablyIso k (End N) εL := by
-    let ΘL := E.YY ⋙ E.XX
-    have hΘL_exact : ∀ S : ShortComplex (RightMod Λ), S.ShortExact → (S.map ΘL).ShortExact :=
-      fun S hS => E.exact_XX (S.map E.YY) (E.exact_YY S hS)
-    have hΘL_inj : ∀ M : RightMod Λ, IsSubcatInjective 𝒳 (ΘL.obj M) :=
-      fun M => E.XX_mem_isSubcatInjective_of_rightOrth hRes (E.YY_orth M)
-    let ηL : ΘL ⟶ E.XX ⋙ E.XX := Functor.whiskerRight E.ι E.XX
-    have hηL_inf : ∀ j : Fin D.m, ∃ (Q : RightMod Λ) (q : (E.XX ⋙ E.XX).obj (injEnv D j) ⟶ Q)
-        (h : ηL.app (injEnv D j) ≫ q = 0),
-        (ShortComplex.mk (ηL.app (injEnv D j)) q h).ShortExact ∧
-        𝒳 ((E.XX ⋙ E.XX).obj (injEnv D j)) ∧ 𝒳 Q := fun j =>
-      ⟨E.XX.obj (injEnv D j), E.XX.map (E.α.app (injEnv D j)),
-        by change E.XX.map (E.ι.app (injEnv D j)) ≫ E.XX.map (E.α.app (injEnv D j)) = 0
-           rw [← E.XX.map_comp, E.ι_α, E.XX.map_zero],
-        E.exact_XX _ (E.seq_exact (injEnv D j)), E.XX_mem _, E.XX_mem _⟩
-    obtain ⟨ρL, hρL⟩ := injFunctor_natRetraction D ΘL (E.XX ⋙ E.XX) hΘL_exact hΘL_inj ηL hηL_inf
-    have hSeqL : (ShortComplex.mk (E.XX.map (E.ι.app N)) (E.XX.map (E.α.app N))
-        (by rw [← E.XX.map_comp, E.ι_α, E.XX.map_zero])).ShortExact :=
-      E.exact_XX _ (E.seq_exact N)
-    have : Epi (E.XX.map (E.α.app N)) := hSeqL.epi_g
-    let ρLN : E.XX.obj (E.XX.obj N) ⟶ E.XX.obj (E.YY.obj N) := ρL.app N
-    have h0L : E.XX.map (E.ι.app N) ≫ (𝟙 (E.XX.obj (E.XX.obj N)) - ρLN ≫ E.XX.map (E.ι.app N)) = 0 := by
-      rw [Preadditive.comp_sub, Category.comp_id, ← Category.assoc,
-        show E.XX.map (E.ι.app N) ≫ ρLN = 𝟙 (E.XX.obj (E.YY.obj N)) from
-          congrArg (fun τ : ΘL ⟶ ΘL => τ.app N) hρL,
-        Category.id_comp, sub_self]
-    let sL : E.XX.obj N ⟶ E.XX.obj (E.XX.obj N) :=
-      hSeqL.exact.desc (𝟙 (E.XX.obj (E.XX.obj N)) - ρLN ≫ E.XX.map (E.ι.app N)) h0L
-    have hsL_g : E.XX.map (E.α.app N) ≫ sL = 𝟙 _ - ρLN ≫ E.XX.map (E.ι.app N) :=
-      hSeqL.exact.g_desc _ h0L
-    have hsL_sec : sL ≫ E.XX.map (E.α.app N) = 𝟙 (E.XX.obj N) := by
-      apply (cancel_epi (E.XX.map (E.α.app N))).mp
-      rw [← Category.assoc, hsL_g, Preadditive.sub_comp, Category.id_comp, Category.assoc,
-        ← E.XX.map_comp, E.ι_α, E.XX.map_zero, Limits.comp_zero, sub_zero]
-      exact (Category.comp_id _).symm
-    have hsL_nat : ∀ a : End N, E.XX.map a.asHom ≫ sL = sL ≫ E.XX.map (E.XX.map a.asHom) := fun a => by
-      apply (cancel_epi (E.XX.map (E.α.app N))).mp
-      have hαnat : E.XX.map a.asHom ≫ E.α.app N = E.α.app N ≫ a.asHom := E.α.naturality a.asHom
-      rw [← Category.assoc, ← E.XX.map_comp, ← hαnat, E.XX.map_comp,
-        Category.assoc, hsL_g, ← Category.assoc _ sL, hsL_g]
-      simp only [Preadditive.comp_sub, Preadditive.sub_comp, Category.comp_id, Category.id_comp,
-        Category.assoc]
-      congr 1
-      have hρnat : E.XX.map (E.XX.map a.asHom) ≫ ρLN = ρLN ≫ E.XX.map (E.YY.map a.asHom) :=
-        ρL.naturality a.asHom
-      have hιnat : E.XX.map (E.YY.map a.asHom) ≫ E.XX.map (E.ι.app N) =
-          E.XX.map (E.ι.app N) ≫ E.XX.map (E.XX.map a.asHom) := by
-        rw [← E.XX.map_comp, ← E.XX.map_comp, E.ι.naturality a.asHom]
-      rw [← Category.assoc (E.XX.map (E.XX.map a.asHom)), hρnat, Category.assoc, hιnat]
-    let secL_XX2 : BimodHom (End N) B (BimodOfFunctor N (E.XX ⋙ E.XX)) :=
-      { toFun := fun b => ⟨b.val ≫ sL⟩
-        map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
-        map_smul_left' := fun a b => BimodOfFunctor.ext (by
-          change (b.val ≫ E.XX.map a.asHom) ≫ sL = (b.val ≫ sL) ≫ E.XX.map (E.XX.map a.asHom)
-          rw [Category.assoc, hsL_nat a, Category.assoc])
-        map_smul_right' := fun c b => BimodOfFunctor.ext (Category.assoc c.unop.asHom b.val sL).symm }
-    let ιKL : BimodHom (End N) (BimodOfFunctor N ΘL) (BimodOfFunctor N (E.XX ⋙ E.XX)) :=
-      { toFun := fun z => ⟨z.val ≫ E.XX.map (E.ι.app N)⟩
-        map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
-        map_smul_left' := fun a z => BimodOfFunctor.ext (by
-          change (z.val ≫ E.XX.map (E.YY.map a.asHom)) ≫ E.XX.map (E.ι.app N) =
-            (z.val ≫ E.XX.map (E.ι.app N)) ≫ E.XX.map (E.XX.map a.asHom)
-          rw [Category.assoc, Category.assoc, ← E.XX.map_comp, ← E.XX.map_comp, E.ι.naturality a.asHom])
-        map_smul_right' := fun c z => BimodOfFunctor.ext (Category.assoc c.unop.asHom z.val _).symm }
-    let rKL : BimodHom (End N) (BimodOfFunctor N (E.XX ⋙ E.XX)) (BimodOfFunctor N ΘL) :=
-      { toFun := fun x => ⟨x.val ≫ ρL.app N⟩
-        map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
-        map_smul_left' := fun a x => BimodOfFunctor.ext (by
-          change (x.val ≫ E.XX.map (E.XX.map a.asHom)) ≫ ρL.app N =
-            (x.val ≫ ρL.app N) ≫ E.XX.map (E.YY.map a.asHom)
-          rw [Category.assoc, Category.assoc]; exact congrArg (x.val ≫ ·) (ρL.naturality a.asHom))
-        map_smul_right' := fun c x => BimodOfFunctor.ext (Category.assoc c.unop.asHom x.val _).symm }
-    obtain ⟨dL, sFL, rFL, hretL⟩ := bimodOfInjFunctor_retract_freeBimod D hRes E ΘL hΘL_exact hΘL_inj
-    have hStabXX2 : IsStablyIso k (End N) εL_on_XX2 :=
-      isStablyIso_of_splitEpi_retract_freeBimod εL_on_XX2 secL_XX2
+  -- Left contraction splitting and kernel `B_{XX ∘ YY}` (`E.YY ⋙ E.XX`).
+  let ΘL := E.YY ⋙ E.XX
+  have hΘL_exact : ∀ S : ShortComplex (RightMod Λ), S.ShortExact → (S.map ΘL).ShortExact :=
+    fun S hS => E.exact_XX (S.map E.YY) (E.exact_YY S hS)
+  have hΘL_inj : ∀ M : RightMod Λ, IsSubcatInjective 𝒳 (ΘL.obj M) :=
+    fun M => E.XX_mem_isSubcatInjective_of_rightOrth hRes (E.YY_orth M)
+  let ηL : ΘL ⟶ E.XX ⋙ E.XX := Functor.whiskerRight E.ι E.XX
+  have hηL_inf : ∀ j : Fin D.m, ∃ (Q : RightMod Λ) (q : (E.XX ⋙ E.XX).obj (injEnv D j) ⟶ Q)
+      (h : ηL.app (injEnv D j) ≫ q = 0),
+      (ShortComplex.mk (ηL.app (injEnv D j)) q h).ShortExact ∧
+      𝒳 ((E.XX ⋙ E.XX).obj (injEnv D j)) ∧ 𝒳 Q := fun j =>
+    ⟨E.XX.obj (injEnv D j), E.XX.map (E.α.app (injEnv D j)),
+      by change E.XX.map (E.ι.app (injEnv D j)) ≫ E.XX.map (E.α.app (injEnv D j)) = 0
+         rw [← E.XX.map_comp, E.ι_α, E.XX.map_zero],
+      E.exact_XX _ (E.seq_exact (injEnv D j)), E.XX_mem _, E.XX_mem _⟩
+  obtain ⟨ρL, hρL⟩ := injFunctor_natRetraction D ΘL (E.XX ⋙ E.XX) hΘL_exact hΘL_inj ηL hηL_inf
+  have hSeqL : (ShortComplex.mk (E.XX.map (E.ι.app N)) (E.XX.map (E.α.app N))
+      (by rw [← E.XX.map_comp, E.ι_α, E.XX.map_zero])).ShortExact :=
+    E.exact_XX _ (E.seq_exact N)
+  have : Epi (E.XX.map (E.α.app N)) := hSeqL.epi_g
+  let ρLN : E.XX.obj (E.XX.obj N) ⟶ E.XX.obj (E.YY.obj N) := ρL.app N
+  have hρLN_ret : E.XX.map (E.ι.app N) ≫ ρLN = 𝟙 (E.XX.obj (E.YY.obj N)) :=
+    congrArg (fun τ : ΘL ⟶ ΘL => τ.app N) hρL
+  have h0L : E.XX.map (E.ι.app N) ≫ (𝟙 (E.XX.obj (E.XX.obj N)) - ρLN ≫ E.XX.map (E.ι.app N)) = 0 := by
+    rw [Preadditive.comp_sub, Category.comp_id, ← Category.assoc, hρLN_ret, Category.id_comp, sub_self]
+  let sL : E.XX.obj N ⟶ E.XX.obj (E.XX.obj N) :=
+    hSeqL.exact.desc (𝟙 (E.XX.obj (E.XX.obj N)) - ρLN ≫ E.XX.map (E.ι.app N)) h0L
+  have hsL_g : E.XX.map (E.α.app N) ≫ sL = 𝟙 _ - ρLN ≫ E.XX.map (E.ι.app N) :=
+    hSeqL.exact.g_desc _ h0L
+  have hsL_sec : sL ≫ E.XX.map (E.α.app N) = 𝟙 (E.XX.obj N) := by
+    apply (cancel_epi (E.XX.map (E.α.app N))).mp
+    rw [← Category.assoc, hsL_g, Preadditive.sub_comp, Category.id_comp, Category.assoc,
+      ← E.XX.map_comp, E.ι_α, E.XX.map_zero, Limits.comp_zero, sub_zero]
+    exact (Category.comp_id _).symm
+  have hsL_nat : ∀ a : End N, E.XX.map a.asHom ≫ sL = sL ≫ E.XX.map (E.XX.map a.asHom) := fun a => by
+    apply (cancel_epi (E.XX.map (E.α.app N))).mp
+    have hαnat : E.XX.map a.asHom ≫ E.α.app N = E.α.app N ≫ a.asHom := E.α.naturality a.asHom
+    rw [← Category.assoc, ← E.XX.map_comp, ← hαnat, E.XX.map_comp,
+      Category.assoc, hsL_g, ← Category.assoc _ sL, hsL_g]
+    simp only [Preadditive.comp_sub, Preadditive.sub_comp, Category.comp_id, Category.id_comp, Category.assoc]
+    congr 1
+    have hρnat : E.XX.map (E.XX.map a.asHom) ≫ ρLN = ρLN ≫ E.XX.map (E.YY.map a.asHom) :=
+      ρL.naturality a.asHom
+    have hιnat : E.XX.map (E.YY.map a.asHom) ≫ E.XX.map (E.ι.app N) =
+        E.XX.map (E.ι.app N) ≫ E.XX.map (E.XX.map a.asHom) := by
+      rw [← E.XX.map_comp, ← E.XX.map_comp, E.ι.naturality a.asHom]
+    rw [← Category.assoc (E.XX.map (E.XX.map a.asHom)), hρnat, Category.assoc, hιnat]
+  let secL_XX2 : BimodHom (End N) B (BimodOfFunctor N (E.XX ⋙ E.XX)) :=
+    { toFun := fun b => ⟨b.val ≫ sL⟩
+      map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
+      map_smul_left' := fun a b => BimodOfFunctor.ext (by
+        change (b.val ≫ E.XX.map a.asHom) ≫ sL = (b.val ≫ sL) ≫ E.XX.map (E.XX.map a.asHom)
+        rw [Category.assoc, hsL_nat a, Category.assoc])
+      map_smul_right' := fun c b => BimodOfFunctor.ext (Category.assoc c.unop.asHom b.val sL).symm }
+  let ιKL : BimodHom (End N) (BimodOfFunctor N ΘL) (BimodOfFunctor N (E.XX ⋙ E.XX)) :=
+    { toFun := fun z => ⟨z.val ≫ E.XX.map (E.ι.app N)⟩
+      map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
+      map_smul_left' := fun a z => BimodOfFunctor.ext (by
+        change (z.val ≫ E.XX.map (E.YY.map a.asHom)) ≫ E.XX.map (E.ι.app N) =
+          (z.val ≫ E.XX.map (E.ι.app N)) ≫ E.XX.map (E.XX.map a.asHom)
+        rw [Category.assoc, Category.assoc, ← E.XX.map_comp, ← E.XX.map_comp, E.ι.naturality a.asHom])
+      map_smul_right' := fun c z => BimodOfFunctor.ext (Category.assoc c.unop.asHom z.val _).symm }
+  let rKL : BimodHom (End N) (BimodOfFunctor N (E.XX ⋙ E.XX)) (BimodOfFunctor N ΘL) :=
+    { toFun := fun x => ⟨x.val ≫ ρL.app N⟩
+      map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
+      map_smul_left' := fun a x => BimodOfFunctor.ext (by
+        change (x.val ≫ E.XX.map (E.XX.map a.asHom)) ≫ ρL.app N =
+          (x.val ≫ ρL.app N) ≫ E.XX.map (E.YY.map a.asHom)
+        rw [Category.assoc, Category.assoc]; exact congrArg (x.val ≫ ·) (ρL.naturality a.asHom))
+      map_smul_right' := fun c x => BimodOfFunctor.ext (Category.assoc c.unop.asHom x.val _).symm }
+  obtain ⟨dL, sFL, rFL, hretL⟩ := bimodOfInjFunctor_retract_freeBimod D hRes E ΘL hΘL_exact hΘL_inj
+  let secL : BimodHom (End N) B (BalancedTensor k (End N) B B) :=
+    { toFun := fun b => eBBInv.toFun (secL_XX2.toFun b)
+      map_add' := fun _ _ => by rw [secL_XX2.map_add', eBBInv.map_add']
+      map_smul_left' := fun _ _ => by rw [secL_XX2.map_smul_left', eBBInv.map_smul_left']
+      map_smul_right' := fun _ _ => by rw [secL_XX2.map_smul_right', eBBInv.map_smul_right'] }
+  let ιL : BimodHom (End N) (BimodOfFunctor N ΘL) (BalancedTensor k (End N) B B) :=
+    { toFun := fun z => eBBInv.toFun (ιKL.toFun z)
+      map_add' := fun _ _ => by rw [ιKL.map_add', eBBInv.map_add']
+      map_smul_left' := fun _ _ => by rw [ιKL.map_smul_left', eBBInv.map_smul_left']
+      map_smul_right' := fun _ _ => by rw [ιKL.map_smul_right', eBBInv.map_smul_right'] }
+  let rL : BimodHom (End N) (BalancedTensor k (End N) B B) (BimodOfFunctor N ΘL) :=
+    { toFun := fun w => rKL.toFun (eBBHom.toFun w)
+      map_add' := fun _ _ => by rw [eBBHom.map_add', rKL.map_add']
+      map_smul_left' := fun _ _ => by rw [eBBHom.map_smul_left', rKL.map_smul_left']
+      map_smul_right' := fun _ _ => by rw [eBBHom.map_smul_right', rKL.map_smul_right'] }
+  have hIsoL : IsStablyIso k (End N) εL :=
+    isStablyIso_comp_bimodEquiv
+      (isStablyIso_of_splitEpi_retract_freeBimod εL_on_XX2 secL_XX2
         (fun b => BimodOfFunctor.ext (by
           change (b.val ≫ sL) ≫ E.XX.map (E.α.app N) = b.val
           rw [Category.assoc, hsL_sec, Category.comp_id]))
@@ -3429,78 +3838,91 @@ theorem resolvingPICSplit_main
             (x.val ≫ E.XX.map (E.α.app N)) ≫ sL = x.val
           rw [Category.assoc, Category.assoc, hsL_g, ← Preadditive.comp_add, add_sub_cancel]
           exact Category.comp_id x.val))
-        dL sFL rFL hretL
-    exact isStablyIso_comp_bimodEquiv hStabXX2 eBBHom eBBInv eBBk.left_inv eBBk.right_inv
-  have hIsoR : IsStablyIso k (End N) εR := by
-    let ΘR := E.XX ⋙ E.YY
-    have hΘR_exact : ∀ S : ShortComplex (RightMod Λ), S.ShortExact → (S.map ΘR).ShortExact :=
-      fun S hS => E.exact_YY (S.map E.XX) (E.exact_XX S hS)
-    have hΘR_inj : ∀ M : RightMod Λ, IsSubcatInjective 𝒳 (ΘR.obj M) :=
-      fun M => E.YY_mem_isSubcatInjective_of_mem hRes (E.XX_mem M)
-    let ηR : ΘR ⟶ E.XX ⋙ E.XX := Functor.whiskerLeft E.XX E.ι
-    have hηR_inf : ∀ j : Fin D.m, ∃ (Q : RightMod Λ) (q : (E.XX ⋙ E.XX).obj (injEnv D j) ⟶ Q)
-        (h : ηR.app (injEnv D j) ≫ q = 0),
-        (ShortComplex.mk (ηR.app (injEnv D j)) q h).ShortExact ∧
-        𝒳 ((E.XX ⋙ E.XX).obj (injEnv D j)) ∧ 𝒳 Q := fun j =>
-      ⟨E.XX.obj (injEnv D j), E.α.app (E.XX.obj (injEnv D j)), E.ι_α (E.XX.obj (injEnv D j)),
-        E.seq_exact (E.XX.obj (injEnv D j)), E.XX_mem _, E.XX_mem _⟩
-    obtain ⟨ρR, hρR⟩ := injFunctor_natRetraction D ΘR (E.XX ⋙ E.XX) hΘR_exact hΘR_inj ηR hηR_inf
-    have hSeqR := E.seq_exact (E.XX.obj N)
-    have : Epi (E.α.app (E.XX.obj N)) := hSeqR.epi_g
-    let ρRN : E.XX.obj (E.XX.obj N) ⟶ E.YY.obj (E.XX.obj N) := ρR.app N
-    have h0R : E.ι.app (E.XX.obj N) ≫ (𝟙 (E.XX.obj (E.XX.obj N)) - ρRN ≫ E.ι.app (E.XX.obj N)) = 0 := by
-      rw [Preadditive.comp_sub, Category.comp_id, ← Category.assoc,
-        show E.ι.app (E.XX.obj N) ≫ ρRN = 𝟙 (E.YY.obj (E.XX.obj N)) from
-          congrArg (fun τ : ΘR ⟶ ΘR => τ.app N) hρR,
-        Category.id_comp, sub_self]
-    let sR : E.XX.obj N ⟶ E.XX.obj (E.XX.obj N) :=
-      hSeqR.exact.desc (𝟙 (E.XX.obj (E.XX.obj N)) - ρRN ≫ E.ι.app (E.XX.obj N)) h0R
-    have hsR_g : E.α.app (E.XX.obj N) ≫ sR = 𝟙 _ - ρRN ≫ E.ι.app (E.XX.obj N) :=
-      hSeqR.exact.g_desc _ h0R
-    have hsR_sec : sR ≫ E.α.app (E.XX.obj N) = 𝟙 (E.XX.obj N) := by
-      apply (cancel_epi (E.α.app (E.XX.obj N))).mp
-      rw [← Category.assoc, hsR_g, Preadditive.sub_comp, Category.id_comp, Category.assoc,
-        E.ι_α, Limits.comp_zero, sub_zero]
-      exact (Category.comp_id _).symm
-    have hsR_nat : ∀ a : End N, E.XX.map a.asHom ≫ sR = sR ≫ E.XX.map (E.XX.map a.asHom) := fun a => by
-      apply (cancel_epi (E.α.app (E.XX.obj N))).mp
-      have hαnat : E.XX.map (E.XX.map a.asHom) ≫ E.α.app (E.XX.obj N) =
-          E.α.app (E.XX.obj N) ≫ E.XX.map a.asHom := E.α.naturality (E.XX.map a.asHom)
-      rw [← Category.assoc, ← hαnat, Category.assoc, hsR_g,
-        ← Category.assoc _ sR, hsR_g]
-      simp only [Preadditive.comp_sub, Preadditive.sub_comp, Category.comp_id, Category.id_comp,
-        Category.assoc]
-      congr 1
-      have hρnat : E.XX.map (E.XX.map a.asHom) ≫ ρRN = ρRN ≫ E.YY.map (E.XX.map a.asHom) :=
-        ρR.naturality a.asHom
-      have hιnat := E.ι.naturality (E.XX.map a.asHom)
-      rw [← Category.assoc (E.XX.map (E.XX.map a.asHom)), hρnat, Category.assoc, hιnat]
-    let secR_XX2 : BimodHom (End N) B (BimodOfFunctor N (E.XX ⋙ E.XX)) :=
-      { toFun := fun b => ⟨b.val ≫ sR⟩
-        map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
-        map_smul_left' := fun a b => BimodOfFunctor.ext (by
-          change (b.val ≫ E.XX.map a.asHom) ≫ sR = (b.val ≫ sR) ≫ E.XX.map (E.XX.map a.asHom)
-          rw [Category.assoc, hsR_nat a, Category.assoc])
-        map_smul_right' := fun c b => BimodOfFunctor.ext (Category.assoc c.unop.asHom b.val sR).symm }
-    let ιKR : BimodHom (End N) (BimodOfFunctor N ΘR) (BimodOfFunctor N (E.XX ⋙ E.XX)) :=
-      { toFun := fun z => ⟨z.val ≫ E.ι.app (E.XX.obj N)⟩
-        map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
-        map_smul_left' := fun a z => BimodOfFunctor.ext (by
-          change (z.val ≫ E.YY.map (E.XX.map a.asHom)) ≫ E.ι.app (E.XX.obj N) =
-            (z.val ≫ E.ι.app (E.XX.obj N)) ≫ E.XX.map (E.XX.map a.asHom)
-          rw [Category.assoc, Category.assoc, E.ι.naturality (E.XX.map a.asHom)])
-        map_smul_right' := fun c z => BimodOfFunctor.ext (Category.assoc c.unop.asHom z.val _).symm }
-    let rKR : BimodHom (End N) (BimodOfFunctor N (E.XX ⋙ E.XX)) (BimodOfFunctor N ΘR) :=
-      { toFun := fun x => ⟨x.val ≫ ρR.app N⟩
-        map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
-        map_smul_left' := fun a x => BimodOfFunctor.ext (by
-          change (x.val ≫ E.XX.map (E.XX.map a.asHom)) ≫ ρR.app N =
-            (x.val ≫ ρR.app N) ≫ E.YY.map (E.XX.map a.asHom)
-          rw [Category.assoc, Category.assoc]; exact congrArg (x.val ≫ ·) (ρR.naturality a.asHom))
-        map_smul_right' := fun c x => BimodOfFunctor.ext (Category.assoc c.unop.asHom x.val _).symm }
-    obtain ⟨dR, sFR, rFR, hretR⟩ := bimodOfInjFunctor_retract_freeBimod D hRes E ΘR hΘR_exact hΘR_inj
-    have hStabXX2 : IsStablyIso k (End N) εR_on_XX2 :=
-      isStablyIso_of_splitEpi_retract_freeBimod εR_on_XX2 secR_XX2
+        dL sFL rFL hretL)
+      eBBHom eBBInv eBBk.left_inv eBBk.right_inv
+  -- Right contraction splitting and kernel `B_{YY ∘ XX}` (`E.XX ⋙ E.YY`).
+  let ΘR := E.XX ⋙ E.YY
+  have hΘR_exact : ∀ S : ShortComplex (RightMod Λ), S.ShortExact → (S.map ΘR).ShortExact :=
+    fun S hS => E.exact_YY (S.map E.XX) (E.exact_XX S hS)
+  have hΘR_inj : ∀ M : RightMod Λ, IsSubcatInjective 𝒳 (ΘR.obj M) :=
+    fun M => E.YY_mem_isSubcatInjective_of_mem hRes (E.XX_mem M)
+  let ηR : ΘR ⟶ E.XX ⋙ E.XX := Functor.whiskerLeft E.XX E.ι
+  have hηR_inf : ∀ j : Fin D.m, ∃ (Q : RightMod Λ) (q : (E.XX ⋙ E.XX).obj (injEnv D j) ⟶ Q)
+      (h : ηR.app (injEnv D j) ≫ q = 0),
+      (ShortComplex.mk (ηR.app (injEnv D j)) q h).ShortExact ∧
+      𝒳 ((E.XX ⋙ E.XX).obj (injEnv D j)) ∧ 𝒳 Q := fun j =>
+    ⟨E.XX.obj (injEnv D j), E.α.app (E.XX.obj (injEnv D j)), E.ι_α (E.XX.obj (injEnv D j)),
+      E.seq_exact (E.XX.obj (injEnv D j)), E.XX_mem _, E.XX_mem _⟩
+  obtain ⟨ρR, hρR⟩ := injFunctor_natRetraction D ΘR (E.XX ⋙ E.XX) hΘR_exact hΘR_inj ηR hηR_inf
+  have hSeqR := E.seq_exact (E.XX.obj N)
+  have : Epi (E.α.app (E.XX.obj N)) := hSeqR.epi_g
+  let ρRN : E.XX.obj (E.XX.obj N) ⟶ E.YY.obj (E.XX.obj N) := ρR.app N
+  have hρRN_ret : E.ι.app (E.XX.obj N) ≫ ρRN = 𝟙 (E.YY.obj (E.XX.obj N)) :=
+    congrArg (fun τ : ΘR ⟶ ΘR => τ.app N) hρR
+  have h0R : E.ι.app (E.XX.obj N) ≫ (𝟙 (E.XX.obj (E.XX.obj N)) - ρRN ≫ E.ι.app (E.XX.obj N)) = 0 := by
+    rw [Preadditive.comp_sub, Category.comp_id, ← Category.assoc, hρRN_ret, Category.id_comp, sub_self]
+  let sR : E.XX.obj N ⟶ E.XX.obj (E.XX.obj N) :=
+    hSeqR.exact.desc (𝟙 (E.XX.obj (E.XX.obj N)) - ρRN ≫ E.ι.app (E.XX.obj N)) h0R
+  have hsR_g : E.α.app (E.XX.obj N) ≫ sR = 𝟙 _ - ρRN ≫ E.ι.app (E.XX.obj N) :=
+    hSeqR.exact.g_desc _ h0R
+  have hsR_sec : sR ≫ E.α.app (E.XX.obj N) = 𝟙 (E.XX.obj N) := by
+    apply (cancel_epi (E.α.app (E.XX.obj N))).mp
+    rw [← Category.assoc, hsR_g, Preadditive.sub_comp, Category.id_comp, Category.assoc,
+      E.ι_α, Limits.comp_zero, sub_zero]
+    exact (Category.comp_id _).symm
+  have hsR_nat : ∀ a : End N, E.XX.map a.asHom ≫ sR = sR ≫ E.XX.map (E.XX.map a.asHom) := fun a => by
+    apply (cancel_epi (E.α.app (E.XX.obj N))).mp
+    have hαnat : E.XX.map (E.XX.map a.asHom) ≫ E.α.app (E.XX.obj N) =
+        E.α.app (E.XX.obj N) ≫ E.XX.map a.asHom := E.α.naturality (E.XX.map a.asHom)
+    rw [← Category.assoc, ← hαnat, Category.assoc, hsR_g, ← Category.assoc _ sR, hsR_g]
+    simp only [Preadditive.comp_sub, Preadditive.sub_comp, Category.comp_id, Category.id_comp, Category.assoc]
+    congr 1
+    have hρnat : E.XX.map (E.XX.map a.asHom) ≫ ρRN = ρRN ≫ E.YY.map (E.XX.map a.asHom) :=
+      ρR.naturality a.asHom
+    have hιnat := E.ι.naturality (E.XX.map a.asHom)
+    rw [← Category.assoc (E.XX.map (E.XX.map a.asHom)), hρnat, Category.assoc, hιnat]
+  let secR_XX2 : BimodHom (End N) B (BimodOfFunctor N (E.XX ⋙ E.XX)) :=
+    { toFun := fun b => ⟨b.val ≫ sR⟩
+      map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
+      map_smul_left' := fun a b => BimodOfFunctor.ext (by
+        change (b.val ≫ E.XX.map a.asHom) ≫ sR = (b.val ≫ sR) ≫ E.XX.map (E.XX.map a.asHom)
+        rw [Category.assoc, hsR_nat a, Category.assoc])
+      map_smul_right' := fun c b => BimodOfFunctor.ext (Category.assoc c.unop.asHom b.val sR).symm }
+  let ιKR : BimodHom (End N) (BimodOfFunctor N ΘR) (BimodOfFunctor N (E.XX ⋙ E.XX)) :=
+    { toFun := fun z => ⟨z.val ≫ E.ι.app (E.XX.obj N)⟩
+      map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
+      map_smul_left' := fun a z => BimodOfFunctor.ext (by
+        change (z.val ≫ E.YY.map (E.XX.map a.asHom)) ≫ E.ι.app (E.XX.obj N) =
+          (z.val ≫ E.ι.app (E.XX.obj N)) ≫ E.XX.map (E.XX.map a.asHom)
+        rw [Category.assoc, Category.assoc, E.ι.naturality (E.XX.map a.asHom)])
+      map_smul_right' := fun c z => BimodOfFunctor.ext (Category.assoc c.unop.asHom z.val _).symm }
+  let rKR : BimodHom (End N) (BimodOfFunctor N (E.XX ⋙ E.XX)) (BimodOfFunctor N ΘR) :=
+    { toFun := fun x => ⟨x.val ≫ ρR.app N⟩
+      map_add' := fun _ _ => BimodOfFunctor.ext (Preadditive.add_comp _ _ _ _ _ _)
+      map_smul_left' := fun a x => BimodOfFunctor.ext (by
+        change (x.val ≫ E.XX.map (E.XX.map a.asHom)) ≫ ρR.app N =
+          (x.val ≫ ρR.app N) ≫ E.YY.map (E.XX.map a.asHom)
+        rw [Category.assoc, Category.assoc]; exact congrArg (x.val ≫ ·) (ρR.naturality a.asHom))
+      map_smul_right' := fun c x => BimodOfFunctor.ext (Category.assoc c.unop.asHom x.val _).symm }
+  obtain ⟨dR, sFR, rFR, hretR⟩ := bimodOfInjFunctor_retract_freeBimod D hRes E ΘR hΘR_exact hΘR_inj
+  let secR : BimodHom (End N) B (BalancedTensor k (End N) B B) :=
+    { toFun := fun b => eBBInv.toFun (secR_XX2.toFun b)
+      map_add' := fun _ _ => by rw [secR_XX2.map_add', eBBInv.map_add']
+      map_smul_left' := fun _ _ => by rw [secR_XX2.map_smul_left', eBBInv.map_smul_left']
+      map_smul_right' := fun _ _ => by rw [secR_XX2.map_smul_right', eBBInv.map_smul_right'] }
+  let ιR : BimodHom (End N) (BimodOfFunctor N ΘR) (BalancedTensor k (End N) B B) :=
+    { toFun := fun z => eBBInv.toFun (ιKR.toFun z)
+      map_add' := fun _ _ => by rw [ιKR.map_add', eBBInv.map_add']
+      map_smul_left' := fun _ _ => by rw [ιKR.map_smul_left', eBBInv.map_smul_left']
+      map_smul_right' := fun _ _ => by rw [ιKR.map_smul_right', eBBInv.map_smul_right'] }
+  let rR : BimodHom (End N) (BalancedTensor k (End N) B B) (BimodOfFunctor N ΘR) :=
+    { toFun := fun w => rKR.toFun (eBBHom.toFun w)
+      map_add' := fun _ _ => by rw [eBBHom.map_add', rKR.map_add']
+      map_smul_left' := fun _ _ => by rw [eBBHom.map_smul_left', rKR.map_smul_left']
+      map_smul_right' := fun _ _ => by rw [eBBHom.map_smul_right', rKR.map_smul_right'] }
+  have hIsoR : IsStablyIso k (End N) εR :=
+    isStablyIso_comp_bimodEquiv
+      (isStablyIso_of_splitEpi_retract_freeBimod εR_on_XX2 secR_XX2
         (fun b => BimodOfFunctor.ext (by
           change (b.val ≫ sR) ≫ E.α.app (E.XX.obj N) = b.val
           rw [Category.assoc, hsR_sec, Category.comp_id]))
@@ -3510,12 +3932,124 @@ theorem resolvingPICSplit_main
             (x.val ≫ E.α.app (E.XX.obj N)) ≫ sR = x.val
           rw [Category.assoc, Category.assoc, hsR_g, ← Preadditive.comp_add, add_sub_cancel]
           exact Category.comp_id x.val))
-        dR sFR rFR hretR
-    exact isStablyIso_comp_bimodEquiv hStabXX2 eBBHom eBBInv eBBk.left_inv eBBk.right_inv
-  -- Step 5 (Theorem 5.14): Apply the all-characteristic Bimodule Trace Theorem!
+        dR sFR rFR hretR)
+      eBBHom eBBInv eBBk.left_inv eBBk.right_inv
+  exact ⟨{
+    ε := ε, εL := εL, εR := εR, hεL := hεL, hεR := hεR
+    secL := secL, secR := secR
+    hεL_sec := fun b => by
+      change εL_on_XX2.toFun (eBBk (eBBk.symm (secL_XX2.toFun b))) = b
+      rw [eBBk.apply_symm_apply]
+      exact BimodOfFunctor.ext (by
+        change (b.val ≫ sL) ≫ E.XX.map (E.α.app N) = b.val
+        rw [Category.assoc, hsL_sec, Category.comp_id])
+    hεR_sec := fun b => by
+      change εR_on_XX2.toFun (eBBk (eBBk.symm (secR_XX2.toFun b))) = b
+      rw [eBBk.apply_symm_apply]
+      exact BimodOfFunctor.ext (by
+        change (b.val ≫ sR) ≫ E.α.app (E.XX.obj N) = b.val
+        rw [Category.assoc, hsR_sec, Category.comp_id])
+    ιL := ιL, rL := rL
+    hεL_ιL := fun z => by
+      change εL_on_XX2.toFun (eBBk (eBBk.symm (ιKL.toFun z))) = 0
+      rw [eBBk.apply_symm_apply]
+      exact BimodOfFunctor.ext (by
+        change (z.val ≫ E.XX.map (E.ι.app N)) ≫ E.XX.map (E.α.app N) = 0
+        rw [Category.assoc, ← E.XX.map_comp, E.ι_α, E.XX.map_zero, Limits.comp_zero])
+    hrL_ιL := fun z => by
+      change rKL.toFun (eBBk (eBBk.symm (ιKL.toFun z))) = z
+      rw [eBBk.apply_symm_apply]
+      exact BimodOfFunctor.ext (by
+        change (z.val ≫ E.XX.map (E.ι.app N)) ≫ ρLN = z.val
+        rw [Category.assoc, hρLN_ret]
+        exact Category.comp_id z.val)
+    hsplitL := fun w => eBBk.injective (by
+      rw [map_add]
+      change eBBk (eBBk.symm (ιKL.toFun (rKL.toFun (eBBk w)))) +
+        eBBk (eBBk.symm (secL_XX2.toFun (εL_on_XX2.toFun (eBBk w)))) = eBBk w
+      rw [eBBk.apply_symm_apply, eBBk.apply_symm_apply]
+      exact BimodOfFunctor.ext (by
+        change ((eBBk w).val ≫ ρLN) ≫ E.XX.map (E.ι.app N) +
+          ((eBBk w).val ≫ E.XX.map (E.α.app N)) ≫ sL = (eBBk w).val
+        rw [Category.assoc, Category.assoc, hsL_g, ← Preadditive.comp_add, add_sub_cancel]
+        exact Category.comp_id _))
+    dL := dL, sFL := sFL, rFL := rFL, hretL := hretL
+    ιR := ιR, rR := rR
+    hεR_ιR := fun z => by
+      change εR_on_XX2.toFun (eBBk (eBBk.symm (ιKR.toFun z))) = 0
+      rw [eBBk.apply_symm_apply]
+      exact BimodOfFunctor.ext (by
+        change (z.val ≫ E.ι.app (E.XX.obj N)) ≫ E.α.app (E.XX.obj N) = 0
+        rw [Category.assoc, E.ι_α, Limits.comp_zero])
+    hrR_ιR := fun z => by
+      change rKR.toFun (eBBk (eBBk.symm (ιKR.toFun z))) = z
+      rw [eBBk.apply_symm_apply]
+      exact BimodOfFunctor.ext (by
+        change (z.val ≫ E.ι.app (E.XX.obj N)) ≫ ρRN = z.val
+        rw [Category.assoc, hρRN_ret]
+        exact Category.comp_id z.val)
+    hsplitR := fun w => eBBk.injective (by
+      rw [map_add]
+      change eBBk (eBBk.symm (ιKR.toFun (rKR.toFun (eBBk w)))) +
+        eBBk (eBBk.symm (secR_XX2.toFun (εR_on_XX2.toFun (eBBk w)))) = eBBk w
+      rw [eBBk.apply_symm_apply, eBBk.apply_symm_apply]
+      exact BimodOfFunctor.ext (by
+        change ((eBBk w).val ≫ ρRN) ≫ E.ι.app (E.XX.obj N) +
+          ((eBBk w).val ≫ E.α.app (E.XX.obj N)) ≫ sR = (eBBk w).val
+        rw [Category.assoc, Category.assoc, hsR_g, ← Preadditive.comp_add, add_sub_cancel]
+        exact Category.comp_id _))
+    dR := dR, sFR := sFR, rFR := rFR, hretR := hretR
+    hIsoL := hIsoL, hIsoR := hIsoR }⟩
+
+/-- **Theorem 5.14 (`resolvingPICSplit_main`)**: Let `Λ` be a split finite-dimensional `k`-algebra
+over an arbitrary field `k` with `D : SplitData k Λ`, and let `𝒳 ⊆ RightMod Λ` be a
+contravariantly finite resolving subcategory such that every indecomposable relatively injective
+object has split endomorphism ring. Then `𝒳` admits an injective cogenerator `I` (with
+`IsSubcatInjective 𝒳 = InAdd I`) and `SubcatExactK0 𝒳 ≃+ (Fin D.m → ℤ)` (so
+`Module.finrank ℤ (SubcatExactK0 𝒳) = D.m`). -/
+theorem resolvingPICSplit_main
+    (hsplit : IsSplitAlgebra k Λ) (D : SplitData k Λ)
+    (𝒳 : ObjectProperty (RightMod Λ)) (hRes : IsResolving 𝒳) (hCF : IsContravariantlyFinite 𝒳)
+    (hSplitInj : ∀ J : RightMod Λ, IsSubcatInjective 𝒳 J → Statement.IsIndecomposable J → IsSplitEnd k J) :
+    (∃ I : RightMod Λ, IsSubcatInjective 𝒳 I ∧
+      (∀ X : RightMod Λ, 𝒳 X → ∃ (n : ℕ) (S : ShortComplex (RightMod Λ)),
+        S.ShortExact ∧ S.X₁ = X ∧ S.X₂ = finPower I n ∧ 𝒳 S.X₃) ∧
+      IsSubcatInjective 𝒳 = InAdd I) ∧
+    Module.finrank ℤ (SubcatExactK0 𝒳) = D.m ∧
+    Nonempty (SubcatExactK0 𝒳 ≃+ (Fin D.m → ℤ)) := by
+  have : IsNoetherianRing Λᵐᵒᵖ := IsNoetherianRing.of_finite k Λᵐᵒᵖ
+  have : IsArtinianRing Λᵐᵒᵖ := IsArtinianRing.of_finite k Λᵐᵒᵖ
+  obtain ⟨E⟩ := exists_exact_approximation hsplit 𝒳 hRes hCF
+  let I := E.injCogen
+  let ΛMod : RightMod Λ := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ
+  let N := ΛMod ⊞ I
+  have : Module.Finite k (End N) := module_finite_end N
+  have : Module.Finite k (End N)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End N))
+  have : IsNoetherianRing (End N) := IsNoetherianRing.of_finite k (End N)
+  have : IsNoetherianRing (End N)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End N)ᵐᵒᵖ
+  -- Step 1: `End N` is a split `k`-algebra.
+  have hsplitΓ : IsSplitAlgebra k (End N) := isSplitAlgebra_end_Λ_biprod_I hsplit D hRes hSplitInj E
+  obtain ⟨D_Γ⟩ := SplitData.ofIsSplitAlgebra hsplitΓ
+  -- Step 2 (Proposition 4.2): Biprojectivity and trace difference formula.
+  let Idata : InAddSplitK0Data I := buildInAddSplitK0Data (k := k) I
+  obtain ⟨_, _, hB_projL, hB_projR, _, _, hRankDiff1, hRankDiff2⟩ :=
+    prop_kernel_biprojective_and_traces D hRes E Idata
+  -- Step 3 (Proposition 4.4): Contractions `εL, εR` are stably invertible.
+  obtain ⟨C⟩ := prop_contractions D hRes E
+  -- Step 4 (Theorem 5.1): Apply the all-characteristic Bimodule Trace Theorem!
+  let B := BimodOfFunctor N E.XX
   have hEqTrace : Matrix.trace (D_Γ.leftMatrix B) = Matrix.trace (D_Γ.rightMatrix B) :=
-    trace_leftMatrix_eq_rightMatrix D_Γ ε εL εR hεL hεR hIsoL hIsoR
+    trace_leftMatrix_eq_rightMatrix D_Γ C.ε C.εL C.εR C.hεL C.hεR C.hIsoL C.hIsoR
+  have hTrL : LinearMap.trace ℤ (PropSplitK0 (isLeftProj (End N))) (leftTensorEnd k (End N) B) =
+      Matrix.trace (D_Γ.leftMatrix B) := by
+    rw [leftTensorEnd_eq_splitData D_Γ B, D_Γ.trace_leftProjEnd B]
+  have hTrR : LinearMap.trace ℤ (PropSplitK0 (isRightProj (End N))) (rightTensorEnd k (End N) B) =
+      Matrix.trace (D_Γ.rightMatrix B) := by
+    rw [rightTensorEnd_eq_splitData D_Γ B, D_Γ.trace_rightProjEnd B]
+  have hDiff0 : (Module.finrank ℤ (SubcatExactK0 𝒳) : ℤ) - (D.m : ℤ) = 0 := by
+    rw [hRankDiff1, hRankDiff2, hTrL, hTrR, hEqTrace, sub_self]
   have hRankEq : Module.finrank ℤ (SubcatExactK0 𝒳) = D.m := by omega
+  obtain ⟨hFreeK0, _⟩ := E.exactK0_free_and_rank_formula hRes D Idata
   obtain ⟨eK0⟩ := hFreeK0
   let eFin : (Fin (Module.finrank ℤ (SubcatExactK0 𝒳)) → ℤ) ≃+ (Fin D.m → ℤ) :=
     { toFun := fun f i => f (finCongr hRankEq.symm i)

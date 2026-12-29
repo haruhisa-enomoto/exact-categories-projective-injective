@@ -388,12 +388,21 @@ private theorem exists_repLiftData
     change (β_Q.hom ≫ Ψ.map qQ ≫ β₀_inv (dTrunc Q)) ≫ β₀_hom (dTrunc Q) = β_Q.hom ≫ Ψ.map qQ
     rw [Category.assoc, Category.assoc, hβ₀_ih, Category.comp_id]
 
+/-- Inclusion functor from `𝒟 = annPowRadProp A r` into `𝒞 = addDProjProp A r`. -/
+def annToAdd (A : Type u) [Ring A] (r : ℕ) :
+    (annPowRadProp A r).FullSubcategory ⥤ (addDProjProp A r).FullSubcategory where
+  obj D := ⟨D.obj, annPowRad_le_addDProj r D.obj D.property⟩
+  map f := ObjectProperty.homMk f.hom
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
 /-- **Lemma 3.5**: Under Loewy length `m ≥ 2` (`J(A)^m = 0`) and splitness of `A`, given a full,
 exact, `k`-linear, `Ext¹`-bijective functor `F : 𝒜 ⥤ ℬ`, an exact `k`-linear functor
 `Ψ : FGModuleCat A ⥤ ℬ`, and an exact `k`-linear lift `Φ₀ : 𝒟 ⥤ 𝒜` with `Φ₀ ⋙ F ≅ 𝒟.ι ⋙ Ψ`,
 there exists a `k`-linear additive functor `H : 𝒞 ⥤ 𝒜` on `𝒞 = addDProjProp A (m - 1)` which is
 exact on `𝒟`, sends the radical sequence of every indecomposable projective to a conflation, and
-admits a natural isomorphism `H ⋙ F ≅ 𝒞.ι ⋙ Ψ`. -/
+admits natural isomorphisms `β : H ⋙ F ≅ 𝒞.ι ⋙ Ψ` and `γD : annToAdd A (m - 1) ⋙ H ≅ Φ₀`
+compatible on `𝒟`: `F.map (γD.app D).hom ≫ (β₀.app D).hom = (β.app ((annToAdd A (m - 1)).obj D)).hom`. -/
 theorem adjoin_proj
     {k : Type u} [Field k] {A : Type u} [Ring A] [Algebra k A] [Module.Finite k A]
     [IsArtinianRing A]
@@ -440,7 +449,10 @@ theorem adjoin_proj
             (⟨Q, projective_mem_addDProj (m - 1) Q⟩ : (addDProjProp A (m - 1)).FullSubcategory) ⟶
             ⟨topObj Q, annPowRad_le_addDProj (m - 1) _ (topObj_mem_annPowRad (by omega) Q)⟩)
           (by apply ObjectProperty.hom_ext; exact radIncl_comp_topProj Q)).map H)) ∧
-      Nonempty (H ⋙ F ≅ (addDProjProp A (m - 1)).ι ⋙ Ψ) := by
+      ∃ (β : H ⋙ F ≅ (addDProjProp A (m - 1)).ι ⋙ Ψ)
+        (γD : annToAdd A (m - 1) ⋙ H ≅ Φ₀),
+        ∀ D : (annPowRadProp A (m - 1)).FullSubcategory,
+          F.map (γD.app D).hom ≫ (β₀.app D).hom = (β.app ((annToAdd A (m - 1)).obj D)).hom := by
   have : HasFiniteProducts 𝒜 := hasFiniteProducts_of_has_binary_and_terminal
   have : HasFiniteBiproducts 𝒜 := HasFiniteBiproducts.of_hasFiniteProducts
   have : HasFiniteProducts ℬ := hasFiniteProducts_of_has_binary_and_terminal
@@ -827,10 +839,27 @@ theorem adjoin_proj
     · obtain ⟨fb, hfb⟩ := hFacOffDiag hXY f
       exact hFacNat f fb hfb
   -- Step 4: Extend from `SObj A (m - 1)` to `(addDProjProp A (m - 1)).FullSubcategory`!
-  obtain ⟨H, hH_add, hH_lin, β, e, he_map, _⟩ :=
+  obtain ⟨H, hH_add, hH_lin, β, e, he_map, he_β⟩ :=
     extendFromAdditiveGenerators F Ψ (SObj.val A) H_obj H_map hH_id hH_comp β_S hβ_nat
       (addDProjProp A (m - 1)) (addDProj_decomp_SObj A (m - 1))
-  refine ⟨H, hH_add, hH_lin, ?_, ?_, ⟨β⟩⟩
+  let γD : annToAdd A (m - 1) ⋙ H ≅ Φ₀ :=
+    NatIso.ofComponents
+      (fun D => e (SObj.ofD D) (annPowRad_le_addDProj (m - 1) D.obj D.property))
+      (fun {D₁ D₂} f => by
+        have hm := he_map (SObj.ofD D₁) (SObj.ofD D₂)
+          (annPowRad_le_addDProj (m - 1) D₁.obj D₁.property)
+          (annPowRad_le_addDProj (m - 1) D₂.obj D₂.property) f.hom
+        have hfac := hH_map_of_factor (X := SObj.ofD D₁) (Y := SObj.ofD D₂) f.hom f
+          ((Category.id_comp _).trans (Category.comp_id f.hom))
+        change H_map_fun (SObj.ofD D₁) (SObj.ofD D₂) f.hom = 𝟙 _ ≫ Φ₀.map f ≫ 𝟙 _ at hfac
+        rw [Category.id_comp, Category.comp_id] at hfac
+        change H_map (SObj.ofD D₁) (SObj.ofD D₂) f.hom = Φ₀.map f at hfac
+        rw [hfac] at hm
+        exact hm)
+  have hγD_β : ∀ D : (annPowRadProp A (m - 1)).FullSubcategory,
+      F.map (γD.app D).hom ≫ (β₀.app D).hom = (β.app ((annToAdd A (m - 1)).obj D)).hom :=
+    fun D => he_β (SObj.ofD D) (annPowRad_le_addDProj (m - 1) D.obj D.property)
+  refine ⟨H, hH_add, hH_lin, ?_, ?_, β, γD, hγD_β⟩
   · -- Exactness of `H` on `𝒟 = annPowRadProp A (m - 1)`
     intro S hS h1 h2 h3
     let d1 : (annPowRadProp A (m - 1)).FullSubcategory := ⟨S.X₁, h1⟩
@@ -1310,7 +1339,7 @@ theorem exists_exact_lift
             rw [hnat, Category.assoc, Category.assoc, ← Ψ'.map_comp, ← Ψ'.map_comp]
             congr 2)
       have hpowB : (Ring.jacobson B) ^ (loewyLength B) = 0 := jacobson_pow_loewyLength_eq_zero B
-      obtain ⟨H, hH_add, hH_lin, hHD, hHQ, ⟨βH⟩⟩ :=
+      obtain ⟨H, hH_add, hH_lin, hHD, hHQ, βH, _, _⟩ :=
         adjoin_proj hspB hm2 hpowB E_A E_B F hF hFull hExt Ψ' hΨ' Φ₀ hΦ₀_exact β₀
       obtain ⟨Φ, hΦ_add, hΦ_lin, hΦ_exact, ⟨γ⟩⟩ :=
         extend_from_add_D_proj (k := k) E_A hm2 hpowB H hHD hHQ
@@ -1318,8 +1347,546 @@ theorem exists_exact_lift
         fun S hS => hF (S.map Φ) (hΦ_exact S hS)
       let η₀ : (addDProjProp B r).ι ⋙ (Φ ⋙ F) ≅ (addDProjProp B r).ι ⋙ Ψ' :=
         (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight γ F ≪≫ βH
-      obtain ⟨βΦ⟩ := exists_natIso_of_restrict_addDProj E_B hm2 hpowB (Φ ⋙ F) Ψ' hΦF_exact hΨ' η₀
+      obtain ⟨βΦ, _⟩ := exists_natIso_of_restrict_addDProj E_B hm2 hpowB (Φ ⋙ F) Ψ' hΦF_exact hΨ' η₀
       exact ⟨Φ, hΦ_add, hΦ_lin, hΦ_exact, ⟨βΦ⟩⟩
+
+/-- Helper: replace the object values of an exact `k`-linear functor `Φ` along a family of
+isomorphisms `e i : Φ.obj (S i) ≅ Stilde i` on an injective family `S : ι → FGModuleCat A`,
+obtaining an isomorphic exact `k`-linear functor `Φ'` with strict object equalities
+`Φ'.obj (S i) = Stilde i` and matching natural isomorphism `β' : Φ' ⋙ F ≅ Ψ`. -/
+private theorem replaceObj_on_family
+    {k : Type u} [Field k] {A : Type u} [Ring A] [Algebra k A]
+    {𝒜 : Type*} [Category* 𝒜] [Preadditive 𝒜] [HasZeroObject 𝒜] [HasBinaryBiproducts 𝒜] [Linear k 𝒜]
+    {ℬ : Type*} [Category* ℬ] [Preadditive ℬ] [HasZeroObject ℬ] [HasBinaryBiproducts ℬ] [Linear k ℬ]
+    (E_A : TauCeti.ExactStructure 𝒜)
+    (F : 𝒜 ⥤ ℬ) [F.Additive] [F.Linear k]
+    (Ψ : FGModuleCat.{u} A ⥤ ℬ)
+    (Φ : FGModuleCat.{u} A ⥤ 𝒜) [Φ.Additive] [Φ.Linear k]
+    (hΦ : ∀ T : ShortComplex (FGModuleCat.{u} A), T.ShortExact → E_A.Conflation (T.map Φ))
+    (β : Φ ⋙ F ≅ Ψ)
+    {ι : Type*} (S : ι → FGModuleCat.{u} A) (hS_inj : Function.Injective S)
+    (Stilde : ι → 𝒜) (ψ : ∀ i : ι, F.obj (Stilde i) ≅ Ψ.obj (S i))
+    (e : ∀ i : ι, Φ.obj (S i) ≅ Stilde i)
+    (he_β : ∀ i : ι, F.map (e i).hom ≫ (ψ i).hom = (β.app (S i)).hom) :
+    ∃ (Φ' : FGModuleCat.{u} A ⥤ 𝒜) (_ : Φ'.Additive) (_ : Φ'.Linear k) (β' : Φ' ⋙ F ≅ Ψ),
+      (∀ T : ShortComplex (FGModuleCat.{u} A), T.ShortExact → E_A.Conflation (T.map Φ')) ∧
+      ∀ i : ι, ∃ hEq : Φ'.obj (S i) = Stilde i,
+        F.map (eqToHom hEq.symm) ≫ (β'.app (S i)).hom = (ψ i).hom := by
+  classical
+  let obj' (M : FGModuleCat.{u} A) : 𝒜 :=
+    if h : ∃ i : ι, S i = M then Stilde h.choose else Φ.obj M
+  let isoObj (M : FGModuleCat.{u} A) : Φ.obj M ≅ obj' M :=
+    if h : ∃ i : ι, S i = M then
+      eqToIso (congrArg Φ.obj h.choose_spec.symm) ≪≫ e h.choose ≪≫
+        eqToIso (by dsimp only [obj']; rw [dite_eq_left h])
+    else
+      eqToIso (by dsimp only [obj']; rw [dite_eq_right h])
+  let Φ' : FGModuleCat.{u} A ⥤ 𝒜 :=
+    { obj := obj'
+      map := fun {M N} f => (isoObj M).inv ≫ Φ.map f ≫ (isoObj N).hom
+      map_id := fun M => by rw [Φ.map_id, Category.id_comp, Iso.inv_hom_id]
+      map_comp := fun f g => by
+        simp only [Φ.map_comp, Category.assoc, Iso.hom_inv_id_assoc] }
+  have hΦ'_add : Φ'.Additive :=
+    { map_add := fun {M N f g} => by
+        change (isoObj M).inv ≫ Φ.map (f + g) ≫ (isoObj N).hom = _
+        rw [Φ.map_add, Preadditive.add_comp, Preadditive.comp_add] }
+  have hΦ'_lin : Φ'.Linear k :=
+    { map_smul := fun {M N} f c => by
+        change (isoObj M).inv ≫ Φ.map (c • f) ≫ (isoObj N).hom = _
+        rw [Φ.map_smul, Linear.smul_comp, Linear.comp_smul] }
+  let γ : Φ ≅ Φ' := NatIso.ofComponents isoObj fun {M N} f => by
+    change Φ.map f ≫ (isoObj N).hom = (isoObj M).hom ≫ (isoObj M).inv ≫ Φ.map f ≫ (isoObj N).hom
+    rw [Iso.hom_inv_id_assoc]
+  have hΦ'_exact : ∀ T : ShortComplex (FGModuleCat.{u} A), T.ShortExact → E_A.Conflation (T.map Φ') :=
+    fun T hT => E_A.conflation_of_iso (ShortComplex.mapNatIso T γ) (hΦ T hT)
+  let β' : Φ' ⋙ F ≅ Ψ := Functor.isoWhiskerRight γ.symm F ≪≫ β
+  refine ⟨Φ', hΦ'_add, hΦ'_lin, β', hΦ'_exact, fun i => ?_⟩
+  have hEx : ∃ j : ι, S j = S i := ⟨i, rfl⟩
+  have hch : hEx.choose = i := hS_inj hEx.choose_spec
+  have hEq : Φ'.obj (S i) = Stilde i := by
+    change obj' (S i) = Stilde i
+    dsimp only [obj']
+    rw [dite_eq_left hEx, hch]
+  refine ⟨hEq, ?_⟩
+  have hgen : ∀ (j : ι) (hj : S j = S i) (htgt : Stilde j = obj' (S i)),
+      (eqToIso (congrArg Φ.obj hj.symm) ≪≫ e j ≪≫ eqToIso htgt).hom =
+        (e i).hom ≫ eqToHom hEq.symm := by
+    intro j hj htgt
+    have hij : j = i := hS_inj hj
+    subst hij
+    simp
+  have hiso : isoObj (S i) = e i ≪≫ eqToIso hEq.symm := by
+    ext
+    dsimp only [isoObj]
+    rw [dite_eq_left hEx]
+    exact hgen hEx.choose hEx.choose_spec _
+  change F.map (eqToHom hEq.symm) ≫ (F.map (isoObj (S i)).inv ≫ (β.app (S i)).hom) = (ψ i).hom
+  rw [← Category.assoc, ← F.map_comp, hiso]
+  simp only [Iso.trans_inv, eqToIso]
+  rw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ← he_β i,
+    ← Category.assoc, ← F.map_comp, Iso.inv_hom_id, F.map_id, Category.id_comp]
+
+/-- Base case of **Theorem 3.2 (prescribed data)**: over a split semisimple algebra `A`, given a
+complete family of pairwise non-isomorphic simple `A`-modules `S : ι → FGModuleCat A`, prescribed
+lifts `Stilde : ι → 𝒜`, and prescribed isomorphisms `ψ : ∀ i, F.obj (Stilde i) ≅ Ψ.obj (S i)`,
+there exists an exact `k`-linear functor `Φ` with `β : Φ ⋙ F ≅ Ψ` and isomorphisms
+`e i : Φ.obj (S i) ≅ Stilde i` compatible with `ψ i` and `β`. -/
+private theorem exists_exact_lift_semisimple_prescribed
+    {k : Type u} [Field k] {A : Type u} [Ring A] [Algebra k A] [Module.Finite k A]
+    [IsArtinianRing A] [IsSemisimpleRing A]
+    (hsplit : ∀ (I : Ideal A), I.IsMaximal →
+      Function.Bijective (algebraMap k (Module.End A (A ⧸ I))))
+    {𝒜 : Type*} [Category* 𝒜] [Preadditive 𝒜] [HasZeroObject 𝒜] [HasBinaryBiproducts 𝒜] [Linear k 𝒜]
+    {ℬ : Type*} [Category* ℬ] [Preadditive ℬ] [HasZeroObject ℬ] [HasBinaryBiproducts ℬ] [Linear k ℬ]
+    (E_A : TauCeti.ExactStructure 𝒜)
+    (F : 𝒜 ⥤ ℬ) [F.Additive] [F.Linear k]
+    (Ψ : FGModuleCat.{u} A ⥤ ℬ) [Ψ.Additive] [Ψ.Linear k]
+    {ι : Type*} (S : ι → FGModuleCat.{u} A)
+    (hS_simp : ∀ i : ι, Simple (S i))
+    (hS_neq : ∀ {i j : ι}, i ≠ j → IsEmpty (S i ≅ S j))
+    (hS_cover : ∀ M : FGModuleCat.{u} A, Simple M → ∃ i : ι, Nonempty (M ≅ S i))
+    (Stilde : ι → 𝒜) (ψ : ∀ i : ι, F.obj (Stilde i) ≅ Ψ.obj (S i)) :
+    ∃ (Φ : FGModuleCat.{u} A ⥤ 𝒜) (_ : Φ.Additive) (_ : Φ.Linear k) (β : Φ ⋙ F ≅ Ψ),
+      (∀ T : ShortComplex (FGModuleCat.{u} A), T.ShortExact → E_A.Conflation (T.map Φ)) ∧
+      ∃ e : ∀ i : ι, Φ.obj (S i) ≅ Stilde i,
+        ∀ i : ι, F.map (e i).hom ≫ (ψ i).hom = (β.app (S i)).hom := by
+  have : HasFiniteProducts 𝒜 := hasFiniteProducts_of_has_binary_and_terminal
+  have : HasFiniteBiproducts 𝒜 := HasFiniteBiproducts.of_hasFiniteProducts
+  have : HasFiniteProducts ℬ := hasFiniteProducts_of_has_binary_and_terminal
+  have : HasFiniteBiproducts ℬ := HasFiniteBiproducts.of_hasFiniteProducts
+  have hAllProj : ∀ M : FGModuleCat.{u} A, Projective M := projective_of_isSemisimpleRing
+  have hRadBot : ∀ M : FGModuleCat.{u} A, moduleRad M = ⊥ := fun M => by
+    change Ring.jacobson A • (⊤ : Submodule A M.obj) = ⊥
+    rw [IsSemisimpleRing.jacobson_eq_bot A, Submodule.bot_smul]
+  have hInd_of_simple : ∀ M : FGModuleCat.{u} A, Simple M → Indecomposable M := fun M hM => by
+    refine ⟨Simple.not_isZero M, fun U V eUV => ?_⟩
+    let ιU : U ⟶ M := biprod.inl ≫ eUV.inv
+    have : Mono ιU := mono_comp _ _
+    by_cases h0 : ιU = 0
+    · left
+      rw [IsZero.iff_id_eq_zero]; apply (cancel_mono ιU).mp
+      rw [h0, Limits.comp_zero, Limits.zero_comp]
+    · right
+      have : IsIso ιU := (hM.mono_isIso_iff_nonzero ιU).mpr h0
+      have hEpiInl : Epi (biprod.inl : U ⟶ U ⊞ V) := by
+        have : Epi (biprod.inl ≫ eUV.inv) := inferInstanceAs (Epi ιU)
+        exact ⟨fun {W} g₁ g₂ hg => (cancel_mono (𝟙 W)).mp (by
+          rw [Category.comp_id, Category.comp_id]
+          have h1 : (biprod.inl ≫ eUV.inv) ≫ (eUV.hom ≫ g₁) =
+              (biprod.inl ≫ eUV.inv) ≫ (eUV.hom ≫ g₂) := by
+            simp only [Category.assoc, Iso.inv_hom_id_assoc, hg]
+          have h2 := (cancel_epi (biprod.inl ≫ eUV.inv)).mp h1
+          have h3 := congrArg (eUV.inv ≫ ·) h2
+          simpa only [← Category.assoc, Iso.inv_hom_id, Category.id_comp] using h3)⟩
+      have hsnd0 : (biprod.snd : U ⊞ V ⟶ V) = 0 :=
+        (cancel_epi (biprod.inl : U ⟶ U ⊞ V)).mp (by rw [biprod.inl_snd, Limits.comp_zero])
+      rw [IsZero.iff_id_eq_zero, ← biprod.inr_snd, hsnd0, Limits.comp_zero]
+  have hSimple_of_ind : ∀ M : FGModuleCat.{u} A, Indecomposable M → Simple M := fun M hM => by
+    refine ⟨fun {Z} f _ => ⟨fun hf_iso hf0 => ?_, fun hf0 => ?_⟩⟩
+    · have : IsZero Z := by
+        rw [IsZero.iff_id_eq_zero]
+        apply (cancel_mono f).mp; rw [hf0, Limits.comp_zero, Limits.zero_comp]
+      exact hM.1 (this.of_iso (asIso f).symm)
+    · have : IsSemisimpleModule A M.obj := inferInstance
+      obtain ⟨ret, hret⟩ := exists_leftInverse_of_injective_semisimple f.hom.hom
+        (FGModuleCat.injective_of_mono f)
+      let retHom : M ⟶ Z := FGModuleCat.ofHom ret
+      have hsec : f ≫ retHom = 𝟙 Z := by ext x; exact LinearMap.congr_fun hret x
+      have hCS := TauCeti.cokernelSequence_shortExact f
+      let spl := ShortComplex.Splitting.ofExactOfRetraction _ hCS.exact retHom hsec hCS.epi_g
+      let r0 : M ⟶ Z := spl.r
+      let s0 : cokernel f ⟶ M := spl.s
+      let eBip : M ≅ Z ⊞ cokernel f :=
+        { hom := biprod.lift r0 (cokernel.π f)
+          inv := biprod.desc f s0
+          hom_inv_id := by rw [biprod.lift_desc]; exact spl.id
+          inv_hom_id := by
+            apply biprod.hom_ext'
+            · rw [biprod.inl_desc_assoc]; apply biprod.hom_ext
+              · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inl_fst]; exact spl.f_r
+              · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inl_snd]; exact cokernel.condition f
+            · rw [biprod.inr_desc_assoc]; apply biprod.hom_ext
+              · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inr_fst]; exact spl.s_r
+              · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inr_snd]; exact spl.s_g }
+      rcases hM.2 Z (cokernel f) eBip with hZ0 | hC0
+      · exfalso; exact hf0 (hZ0.eq_of_src f 0)
+      · have : Epi f := ⟨fun {W} g₁ g₂ hg => by
+          have hsub : f ≫ (g₁ - g₂) = 0 := by rw [Preadditive.comp_sub, hg, sub_self]
+          have hdesc := cokernel.π_desc f (g₁ - g₂) hsub
+          rw [hC0.eq_of_tgt (cokernel.π f) 0, Limits.zero_comp] at hdesc
+          exact sub_eq_zero.mp hdesc.symm⟩
+        exact isIso_of_mono_of_epi f
+  have hS_ind : ∀ i : ι, Indecomposable (S i) := fun i => hInd_of_simple (S i) (hS_simp i)
+  have hS_proj : ∀ i : ι, Projective (S i) := fun i => hAllProj (S i)
+  have hOffZero : ∀ {i j : ι}, i ≠ j → ∀ f : S i ⟶ S j, f = 0 := by
+    intro i j hne f
+    have : Projective (S i) := hS_proj i
+    have : Projective (S j) := hS_proj j
+    have hle := range_le_rad_of_not_iso_indecProj (hS_ind i) (hS_ind j) (hS_neq hne) f
+    rw [hRadBot] at hle
+    ext x; exact hle ⟨x, rfl⟩
+  have hEndScalar : ∀ (i : ι) (f : S i ⟶ S i), ∃! lam : k, f = lam • 𝟙 (S i) := by
+    intro i f
+    have : Projective (S i) := hS_proj i
+    obtain ⟨lam, hlam, hlam_u⟩ := split_end_indecProj_decomp hsplit (hS_ind i) f
+    refine ⟨lam, ?_, fun lam' hlam' => ?_⟩
+    · rw [hRadBot] at hlam
+      apply sub_eq_zero.mp; ext x; exact hlam ⟨x, rfl⟩
+    · apply hlam_u lam'
+      rw [hlam', sub_self]
+      rintro _ ⟨x, rfl⟩; exact (moduleRad (S i)).zero_mem
+  classical
+  let H_map_fun (i j : ι) (f : S i ⟶ S j) : Stilde i ⟶ Stilde j :=
+    if h : i = j then
+      match i, j, h with
+      | c, _, rfl => (hEndScalar c f).choose • 𝟙 (Stilde c)
+    else
+      0
+  have hH_diag : ∀ (i : ι) (lam : k), H_map_fun i i (lam • 𝟙 (S i)) = lam • 𝟙 (Stilde i) := by
+    intro i lam
+    dsimp only [H_map_fun]
+    rw [dite_eq_left rfl]
+    have h := ((hEndScalar i (lam • 𝟙 (S i))).choose_spec.2 lam rfl).symm
+    change (hEndScalar i (lam • 𝟙 (S i))).choose • 𝟙 (Stilde i) = lam • 𝟙 (Stilde i)
+    rw [h]
+  let H_map (i j : ι) : (S i ⟶ S j) →ₗ[k] (Stilde i ⟶ Stilde j) :=
+    { toFun := H_map_fun i j
+      map_add' := fun f₁ f₂ => by
+        by_cases h : i = j
+        · subst h
+          obtain ⟨lam₁, rfl, _⟩ := hEndScalar i f₁
+          obtain ⟨lam₂, rfl, _⟩ := hEndScalar i f₂
+          rw [← add_smul, hH_diag, hH_diag, hH_diag, add_smul]
+        · simp [H_map_fun, h]
+      map_smul' := fun r f => by
+        dsimp only [RingHom.id_apply]
+        by_cases h : i = j
+        · subst h
+          obtain ⟨lam, rfl, _⟩ := hEndScalar i f
+          rw [smul_smul, hH_diag, hH_diag, smul_smul]
+        · simp [H_map_fun, h] }
+  have hH_id : ∀ i : ι, H_map i i (𝟙 (S i)) = 𝟙 (Stilde i) := fun i => by
+    change H_map_fun i i (𝟙 (S i)) = 𝟙 (Stilde i)
+    rw [show 𝟙 (S i) = (1 : k) • 𝟙 (S i) from (one_smul k _).symm, hH_diag, one_smul]
+  have hH_comp : ∀ (i j l : ι) (f : S i ⟶ S j) (g : S j ⟶ S l),
+      H_map i l (f ≫ g) = H_map i j f ≫ H_map j l g := by
+    intro i j l f g
+    by_cases h12 : i = j
+    · subst h12
+      obtain ⟨lam₁, rfl, _⟩ := hEndScalar i f
+      by_cases h23 : i = l
+      · subst h23
+        obtain ⟨lam₂, rfl, _⟩ := hEndScalar i g
+        change H_map_fun i i _ = H_map_fun i i _ ≫ H_map_fun i i _
+        rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, smul_smul, hH_diag, hH_diag,
+          hH_diag, Linear.smul_comp, Linear.comp_smul, Category.id_comp, smul_smul]
+      · rw [hOffZero h23 g, Limits.comp_zero, map_zero, Limits.comp_zero]
+    · rw [hOffZero h12 f, Limits.zero_comp, map_zero, map_zero, Limits.zero_comp]
+  have hβ_nat : ∀ (i j : ι) (f : S i ⟶ S j),
+      F.map (H_map i j f) ≫ (ψ j).hom = (ψ i).hom ≫ Ψ.map f := by
+    intro i j f
+    by_cases h : i = j
+    · subst h
+      obtain ⟨lam, rfl, _⟩ := hEndScalar i f
+      change F.map (H_map_fun i i (lam • 𝟙 (S i))) ≫ (ψ i).hom = _
+      rw [hH_diag, F.map_smul, F.map_id, Linear.smul_comp, Category.id_comp,
+        Ψ.map_smul, Ψ.map_id, Linear.comp_smul, Category.comp_id]
+    · rw [hOffZero h f, map_zero, F.map_zero, Limits.zero_comp, Ψ.map_zero, Limits.comp_zero]
+  have hDecompTop : ∀ M : (⊤ : ObjectProperty (FGModuleCat.{u} A)).FullSubcategory,
+      ∃ (n : ℕ) (L : Fin n → ι), Nonempty (M.obj ≅ ⨁ fun a => S (L a)) := by
+    intro M
+    obtain ⟨n, Qs, hQs_ind, ⟨eM⟩⟩ := FGModuleCat.exists_indecomposable_iso_biproduct M.obj
+    have hQs_simp : ∀ a : Fin n, Simple (Qs a) := fun a =>
+      hSimple_of_ind (Qs a) ((FGModuleCat.indecomposable_obj_iff (Qs a)).mp (hQs_ind a))
+    choose L hL using fun a : Fin n => hS_cover (Qs a) (hQs_simp a)
+    exact ⟨n, L, ⟨eM ≪≫ biproduct.mapIso (fun a => Classical.choice (hL a))⟩⟩
+  obtain ⟨H, hH_add, hH_lin, β, e, _, he_β⟩ :=
+    extendFromAdditiveGenerators F Ψ S Stilde H_map hH_id hH_comp ψ hβ_nat ⊤ hDecompTop
+  let incl : FGModuleCat.{u} A ⥤ (⊤ : ObjectProperty (FGModuleCat.{u} A)).FullSubcategory :=
+    { obj := fun M => ⟨M, trivial⟩
+      map := fun f => ObjectProperty.homMk f
+      map_id := fun _ => rfl
+      map_comp := fun _ _ => rfl }
+  have : incl.Additive := { map_add := rfl }
+  have : incl.Linear k := { map_smul := fun _ _ => rfl }
+  let Φ : FGModuleCat.{u} A ⥤ 𝒜 := incl ⋙ H
+  have hΦ_add : Φ.Additive := inferInstance
+  have hΦ_lin : Φ.Linear k := inferInstance
+  have hΦ_exact : ∀ T : ShortComplex (FGModuleCat.{u} A), T.ShortExact → E_A.Conflation (T.map Φ) := by
+    intro T hT
+    obtain ⟨sp⟩ := nonempty_splitting_of_isSemisimpleRing A T hT
+    exact E_A.conflation_of_splitting (sp.map Φ)
+  let βΦ : Φ ⋙ F ≅ Ψ :=
+    NatIso.ofComponents (fun M => β.app ⟨M, trivial⟩) (fun {X Y} f =>
+      β.hom.naturality (ObjectProperty.homMk f :
+        (⟨X, trivial⟩ : (⊤ : ObjectProperty (FGModuleCat.{u} A)).FullSubcategory) ⟶ ⟨Y, trivial⟩))
+  exact ⟨Φ, hΦ_add, hΦ_lin, βΦ, hΦ_exact, fun i => e i trivial, fun i => he_β i trivial⟩
+
+/-- **Theorem 3.2 (full paper statement with prescribed lifts and isomorphisms on simples)**:
+Let `A` be a split finite-dimensional `k`-algebra, `F : 𝒜 ⥤ ℬ` a full, exact, `k`-linear functor
+between `k`-linear exact categories inducing bijections on `Ext¹`, and `Ψ : FGModuleCat A ⥤ ℬ` an
+exact `k`-linear functor. Fix a complete set of representatives `S : ι → FGModuleCat A` of the
+isomorphism classes of simple `A`-modules, together with prescribed lifts `Stilde : ι → 𝒜` and
+isomorphisms `ψ : ∀ i, F.obj (Stilde i) ≅ Ψ.obj (S i)`. Then there exists an exact `k`-linear
+functor `Φ : FGModuleCat A ⥤ 𝒜` and a natural isomorphism `β : Φ ⋙ F ≅ Ψ` agreeing strictly with
+the prescribed objects and isomorphisms on every representative `S i`. -/
+theorem exists_exact_lift_prescribed
+    {k : Type u} [Field k] {A : Type u} [Ring A] [Algebra k A] [Module.Finite k A]
+    (hsplit : ∀ (I : Ideal A), I.IsMaximal →
+      Function.Bijective (algebraMap k (Module.End A (A ⧸ I))))
+    {𝒜 : Type*} [Category* 𝒜] [Preadditive 𝒜] [HasZeroObject 𝒜] [HasBinaryBiproducts 𝒜] [Linear k 𝒜]
+    {ℬ : Type*} [Category* ℬ] [Preadditive ℬ] [HasZeroObject ℬ] [HasBinaryBiproducts ℬ] [Linear k ℬ]
+    (E_A : TauCeti.ExactStructure 𝒜) (E_B : TauCeti.ExactStructure ℬ)
+    (F : 𝒜 ⥤ ℬ) [F.Additive] [F.Linear k]
+    (hF : ∀ S : ShortComplex 𝒜, E_A.Conflation S → E_B.Conflation (S.map F))
+    (hFull : ∀ X Y : 𝒜, Function.Surjective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y)))
+    (hExt : ∀ Z X : 𝒜, Function.Bijective (mapExt1 (E_A := E_A) (E_B := E_B) F hF (Z := Z) (X := X)))
+    (Ψ : FGModuleCat.{u} A ⥤ ℬ) [Ψ.Additive] [Ψ.Linear k]
+    (hΨ : ∀ S : ShortComplex (FGModuleCat.{u} A), S.ShortExact → E_B.Conflation (S.map Ψ))
+    {ι : Type*} (S : ι → FGModuleCat.{u} A)
+    (hS_simp : ∀ i : ι, Simple (S i))
+    (hS_neq : ∀ {i j : ι}, i ≠ j → IsEmpty (S i ≅ S j))
+    (hS_cover : ∀ M : FGModuleCat.{u} A, Simple M → ∃ i : ι, Nonempty (M ≅ S i))
+    (Stilde : ι → 𝒜) (ψ : ∀ i : ι, F.obj (Stilde i) ≅ Ψ.obj (S i)) :
+    ∃ (Φ : FGModuleCat.{u} A ⥤ 𝒜) (_ : Φ.Additive) (_ : Φ.Linear k) (β : Φ ⋙ F ≅ Ψ),
+      (∀ T : ShortComplex (FGModuleCat.{u} A), T.ShortExact → E_A.Conflation (T.map Φ)) ∧
+      ∀ i : ι, ∃ hEq : Φ.obj (S i) = Stilde i,
+        F.map (eqToHom hEq.symm) ≫ (β.app (S i)).hom = (ψ i).hom := by
+  have : IsArtinianRing A := IsArtinianRing.of_finite k A
+  have hInd : ∀ m : ℕ, ∀ (B : Type u) [Ring B] [Algebra k B] [Module.Finite k B]
+      [IsArtinianRing B], loewyLength B ≤ m →
+      (∀ (I : Ideal B), I.IsMaximal →
+        Function.Bijective (algebraMap k (Module.End B (B ⧸ I)))) →
+      ∀ (Ψ' : FGModuleCat.{u} B ⥤ ℬ) [Ψ'.Additive] [Ψ'.Linear k],
+        (∀ T : ShortComplex (FGModuleCat.{u} B), T.ShortExact → E_B.Conflation (T.map Ψ')) →
+      ∀ (S' : ι → FGModuleCat.{u} B),
+        (∀ i : ι, Simple (S' i)) →
+        (∀ {i j : ι}, i ≠ j → IsEmpty (S' i ≅ S' j)) →
+        (∀ M : FGModuleCat.{u} B, Simple M → ∃ i : ι, Nonempty (M ≅ S' i)) →
+        (ψ' : ∀ i : ι, F.obj (Stilde i) ≅ Ψ'.obj (S' i)) →
+      ∃ (Φ : FGModuleCat.{u} B ⥤ 𝒜) (_ : Φ.Additive) (_ : Φ.Linear k) (β : Φ ⋙ F ≅ Ψ'),
+        (∀ T : ShortComplex (FGModuleCat.{u} B), T.ShortExact → E_A.Conflation (T.map Φ)) ∧
+        ∃ e : ∀ i : ι, Φ.obj (S' i) ≅ Stilde i,
+          ∀ i : ι, F.map (e i).hom ≫ (ψ' i).hom = (β.app (S' i)).hom := by
+    intro m
+    induction m with
+    | zero =>
+      intro B _ _ _ _ hle hspB Ψ' _ _ _ S' hS'_s hS'_n hS'_c ψ'
+      have : IsSemisimpleRing B := isSemisimpleRing_of_loewyLength_le_one B (le_trans hle (by omega))
+      exact exists_exact_lift_semisimple_prescribed hspB E_A F Ψ' S' hS'_s hS'_n hS'_c Stilde ψ'
+    | succ m ih =>
+      intro B _ _ _ _ hle hspB Ψ' _ _ hΨ' S' hS'_s hS'_n hS'_c ψ'
+      by_cases h1 : loewyLength B ≤ 1
+      · have : IsSemisimpleRing B := isSemisimpleRing_of_loewyLength_le_one B h1
+        exact exists_exact_lift_semisimple_prescribed hspB E_A F Ψ' S' hS'_s hS'_n hS'_c Stilde ψ'
+      · have hm2 : 2 ≤ loewyLength B := by omega
+        let r : ℕ := loewyLength B - 1
+        have hr1 : 1 ≤ r := by omega
+        have hr_le : r ≤ m := by omega
+        let B₀ := quotPowRad B r
+        have hloewy₀ : loewyLength B₀ ≤ m := le_trans (loewyLength_quotPowRad_le B r) hr_le
+        have hsp₀ : ∀ (I : Ideal B₀), I.IsMaximal →
+            Function.Bijective (algebraMap k (Module.End B₀ (B₀ ⧸ I))) :=
+          isSplitLeft_quotPowRad B r hspB
+        let Ψ₀ : FGModuleCat.{u} B₀ ⥤ ℬ := restrictQuotPowRad B r ⋙ Ψ'
+        have hΨ₀_exact : ∀ T : ShortComplex (FGModuleCat.{u} B₀), T.ShortExact → E_B.Conflation (T.map Ψ₀) :=
+          fun T hT => hΨ' (T.map (restrictQuotPowRad B r)) ((restrictQuotPowRad_shortExact_iff B r T).mp hT)
+        -- Every simple `B`-module is annihilated by `J(B)` and hence by `J(B)^r`.
+        have hSimple_ann : ∀ M : FGModuleCat.{u} B, Simple M → annPowRadProp B r M := fun M hM => by
+          have hrad0 : moduleRad M = ⊥ := by
+            have hNt : Nontrivial (Submodule B M.obj) := ⟨⟨⊥, ⊤, fun hEq => by
+              have hZ : IsZero M := by
+                rw [IsZero.iff_id_eq_zero]; ext x
+                have hx : x ∈ (⊤ : Submodule B M.obj) := trivial
+                rw [← hEq, Submodule.mem_bot] at hx; exact hx
+              exact Simple.not_isZero M hZ⟩⟩
+            have : IsSimpleOrder (Submodule B M.obj) := IsSimpleOrder.mk (α := Submodule B M.obj) fun N => by
+              have : Module.Finite B N := finite_submodule N
+              let iN : FGModuleCat.of B N ⟶ M := FGModuleCat.ofHom N.subtype
+              have : Mono iN := ConcreteCategory.mono_of_injective iN Subtype.val_injective
+              by_cases h0 : iN = 0
+              · left; ext x; constructor
+                · intro hx; exact congrArg (fun φ : FGModuleCat.of B N ⟶ M => φ.hom.hom ⟨x, hx⟩) h0
+                · intro hx; rw [(Submodule.mem_bot B).mp hx]; exact N.zero_mem
+              · right
+                have : IsIso iN := (hM.mono_isIso_iff_nonzero iN).mpr h0
+                have hsurj : Function.Surjective iN.hom.hom := surjective_of_epi_fg iN
+                ext x; constructor
+                · intro _; trivial
+                · intro _; obtain ⟨⟨y, hy⟩, hyx⟩ := hsurj x; exact hyx ▸ hy
+            rcases eq_bot_or_eq_top (moduleRad M) with hbot | htop
+            · exact hbot
+            · exact absurd htop (moduleRad_lt_top (hM := Simple.not_isZero M)).ne
+          intro a ha x
+          have haJ : a ∈ Ring.jacobson B := pow_jacobson_le_jacobson B hr1 ha
+          have hmem : a • x ∈ moduleRad M :=
+            Submodule.smul_mem_smul haJ (Submodule.mem_top : x ∈ (⊤ : Submodule B M.obj))
+          rw [hrad0] at hmem
+          exact (Submodule.mem_bot B).mp hmem
+        let eqv := quotPowRadEquiv B r
+        have : eqv.inverse.Additive := { map_add := fun {X Y f g} => by ext x; rfl }
+        have : eqv.inverse.Linear k := { map_smul := fun {X Y f c} => by ext x; rfl }
+        let cIso (D : (annPowRadProp B r).FullSubcategory) :
+            (restrictQuotPowRad B r).obj (eqv.inverse.obj D) ≅ D.obj :=
+          (annPowRadProp B r).ι.mapIso (eqv.counitIso.app D)
+        -- Transport the simple family `S'` to `B₀`-modules via `eqv.inverse`.
+        let D' (i : ι) : (annPowRadProp B r).FullSubcategory := ⟨S' i, hSimple_ann (S' i) (hS'_s i)⟩
+        let S₀ : ι → FGModuleCat.{u} B₀ := fun i => eqv.inverse.obj (D' i)
+        have hSimple_restr : ∀ N : FGModuleCat.{u} B₀,
+            Simple N ↔ Simple ((restrictQuotPowRad B r).obj N) := fun N => by
+          constructor
+          · intro hN
+            refine ⟨fun {Z} f _ => ⟨fun hf_iso hf0 => ?_, fun hf0 => ?_⟩⟩
+            · have hZ : IsZero Z := by
+                rw [IsZero.iff_id_eq_zero]; apply (cancel_mono f).mp
+                rw [hf0, Limits.comp_zero, Limits.zero_comp]
+              have hRN : IsZero ((restrictQuotPowRad B r).obj N) :=
+                hZ.of_iso (asIso f).symm
+              have hFN : IsZero (eqv.functor.obj N) := by
+                rw [IsZero.iff_id_eq_zero]
+                apply ObjectProperty.hom_ext
+                exact hRN.eq_of_src (𝟙 _) 0
+              have hN0 : IsZero N :=
+                (eqv.inverse.map_isZero hFN).of_iso (eqv.unitIso.app N)
+              exact Simple.not_isZero N hN0
+            · have hZ_ann : annPowRadProp B r Z :=
+                annPowRadProp_of_mono B r f (restrictQuotPowRad_mem_annPowRad B r N)
+              let fD : (⟨Z, hZ_ann⟩ : (annPowRadProp B r).FullSubcategory) ⟶ eqv.functor.obj N :=
+                ObjectProperty.homMk f
+              have hfD_mono : Mono fD :=
+                ⟨fun {W} u v huv => by
+                  apply ObjectProperty.hom_ext
+                  exact (cancel_mono f).mp (congrArg InducedCategory.Hom.hom huv)⟩
+              let g₀ : eqv.inverse.obj ⟨Z, hZ_ann⟩ ⟶ N :=
+                eqv.inverse.map fD ≫ (eqv.unitIso.app N).inv
+              have : Mono g₀ := mono_comp _ _
+              have hg₀_ne : g₀ ≠ 0 := fun h0 => hf0 (by
+                have hinv0 : eqv.inverse.map fD = 0 := by
+                  have := congrArg (· ≫ (eqv.unitIso.app N).hom) h0
+                  simpa [g₀] using this
+                have hfD0 : fD = 0 := eqv.inverse.map_injective (by simpa using hinv0)
+                exact congrArg InducedCategory.Hom.hom hfD0)
+              have : IsIso g₀ := (hN.mono_isIso_iff_nonzero g₀).mpr hg₀_ne
+              have : IsIso (eqv.inverse.map fD) := by
+                have hEq : eqv.inverse.map fD = g₀ ≫ (eqv.unitIso.app N).hom := by simp [g₀]
+                rw [hEq]; infer_instance
+              have : IsIso fD := isIso_of_reflects_iso fD eqv.inverse
+              exact Functor.map_isIso (annPowRadProp B r).ι fD
+          · intro hR
+            refine ⟨fun {Z} f _ => ⟨fun hf_iso hf0 => ?_, fun hf0 => ?_⟩⟩
+            · have hZ : IsZero Z := by
+                rw [IsZero.iff_id_eq_zero]; apply (cancel_mono f).mp
+                rw [hf0, Limits.comp_zero, Limits.zero_comp]
+              exact Simple.not_isZero _ ((restrictQuotPowRad B r).map_isZero (hZ.of_iso (asIso f).symm))
+            · have : Mono ((restrictQuotPowRad B r).map f) :=
+                ConcreteCategory.mono_of_injective ((restrictQuotPowRad B r).map f) fun a b hab => by
+                  cases a; cases b
+                  exact congrArg RestrictQuotCarrier.mk
+                    (FGModuleCat.injective_of_mono f (congrArg RestrictQuotCarrier.val hab))
+              have hfR_ne : (restrictQuotPowRad B r).map f ≠ 0 := fun h0 => hf0 (by
+                have hF0 : eqv.functor.map f = 0 := by
+                  apply ObjectProperty.hom_ext
+                  exact h0
+                exact eqv.functor.map_injective (by simpa using hF0))
+              have hIsoR : IsIso ((restrictQuotPowRad B r).map f) :=
+                (hR.mono_isIso_iff_nonzero _).mpr hfR_ne
+              have : IsIso ((annPowRadProp B r).ι.map (eqv.functor.map f)) := hIsoR
+              have : IsIso (eqv.functor.map f) :=
+                isIso_of_reflects_iso (eqv.functor.map f) (annPowRadProp B r).ι
+              exact isIso_of_reflects_iso f eqv.functor
+        have hS₀_simp : ∀ i : ι, Simple (S₀ i) := fun i => by
+          have : Simple (S' i) := hS'_s i
+          exact (hSimple_restr (S₀ i)).mpr (Simple.of_iso (cIso (D' i)))
+        have hS₀_neq : ∀ {i j : ι}, i ≠ j → IsEmpty (S₀ i ≅ S₀ j) := fun {i j} hne =>
+          ⟨fun e => (hS'_n hne).false ((cIso (D' i)).symm ≪≫ (restrictQuotPowRad B r).mapIso e ≪≫ cIso (D' j))⟩
+        have hS₀_cover : ∀ M : FGModuleCat.{u} B₀, Simple M → ∃ i : ι, Nonempty (M ≅ S₀ i) := fun M hM => by
+          obtain ⟨i, ⟨eM⟩⟩ := hS'_c ((restrictQuotPowRad B r).obj M) ((hSimple_restr M).mp hM)
+          let eD : eqv.functor.obj M ≅ D' i :=
+            { hom := ObjectProperty.homMk eM.hom
+              inv := ObjectProperty.homMk eM.inv
+              hom_inv_id := by apply ObjectProperty.hom_ext; exact eM.hom_inv_id
+              inv_hom_id := by apply ObjectProperty.hom_ext; exact eM.inv_hom_id }
+          exact ⟨i, ⟨(eqv.unitIso.app M) ≪≫ eqv.inverse.mapIso eD⟩⟩
+        let ψ₀ : ∀ i : ι, F.obj (Stilde i) ≅ Ψ₀.obj (S₀ i) := fun i =>
+          ψ' i ≪≫ Ψ'.mapIso (cIso (D' i)).symm
+        obtain ⟨Φ₀', hΦ₀'_add, hΦ₀'_lin, β₀', hΦ₀'_exact, e₀', he₀'_β⟩ :=
+          ih B₀ hloewy₀ hsp₀ Ψ₀ hΨ₀_exact S₀ hS₀_simp hS₀_neq hS₀_cover ψ₀
+        let Φ₀ : (annPowRadProp B r).FullSubcategory ⥤ 𝒜 := eqv.inverse ⋙ Φ₀'
+        have hΦ₀_add : Φ₀.Additive := inferInstance
+        have hΦ₀_lin : Φ₀.Linear k := inferInstance
+        have hΦ₀_exact : ∀ T : ShortComplex (FGModuleCat.{u} B), T.ShortExact →
+            (h1 : annPowRadProp B r T.X₁) → (h2 : annPowRadProp B r T.X₂) →
+            (h3 : annPowRadProp B r T.X₃) →
+            E_A.Conflation ((ShortComplex.mk
+              (ObjectProperty.homMk T.f : (⟨T.X₁, h1⟩ : (annPowRadProp B r).FullSubcategory) ⟶ ⟨T.X₂, h2⟩)
+              (ObjectProperty.homMk T.g : (⟨T.X₂, h2⟩ : (annPowRadProp B r).FullSubcategory) ⟶ ⟨T.X₃, h3⟩)
+              (by apply ObjectProperty.hom_ext; exact T.zero)).map Φ₀) := by
+          intro T hT h1 h2 h3
+          let T_D := ShortComplex.mk
+            (ObjectProperty.homMk T.f : (⟨T.X₁, h1⟩ : (annPowRadProp B r).FullSubcategory) ⟶ ⟨T.X₂, h2⟩)
+            (ObjectProperty.homMk T.g : (⟨T.X₂, h2⟩ : (annPowRadProp B r).FullSubcategory) ⟶ ⟨T.X₃, h3⟩)
+            (by apply ObjectProperty.hom_ext; exact T.zero)
+          have hSe : (T_D.map eqv.inverse).ShortExact := by
+            rw [restrictQuotPowRad_shortExact_iff B r]
+            let isoRestr : (T_D.map eqv.inverse).map (restrictQuotPowRad B r) ≅ T :=
+              ShortComplex.isoMk
+                ((annPowRadProp B r).ι.mapIso (eqv.counitIso.app ⟨T.X₁, h1⟩))
+                ((annPowRadProp B r).ι.mapIso (eqv.counitIso.app ⟨T.X₂, h2⟩))
+                ((annPowRadProp B r).ι.mapIso (eqv.counitIso.app ⟨T.X₃, h3⟩))
+                (by ext x; rfl) (by ext x; rfl)
+            exact ShortComplex.shortExact_of_iso isoRestr.symm hT
+          exact hΦ₀'_exact (T_D.map eqv.inverse) hSe
+        let β₀ : Φ₀ ⋙ F ≅ (annPowRadProp B r).ι ⋙ Ψ' :=
+          NatIso.ofComponents
+            (fun D => β₀'.app (eqv.inverse.obj D) ≪≫ Ψ'.mapIso (cIso D))
+            (fun {D₁ D₂} f => by
+              dsimp only [Φ₀, Functor.comp_map, Iso.trans_hom, Functor.mapIso_hom]
+              rw [← Category.assoc]
+              have hnat : F.map (Φ₀'.map (eqv.inverse.map f)) ≫ (β₀'.app (eqv.inverse.obj D₂)).hom =
+                  (β₀'.app (eqv.inverse.obj D₁)).hom ≫
+                    Ψ'.map ((restrictQuotPowRad B r).map (eqv.inverse.map f)) :=
+                β₀'.hom.naturality (eqv.inverse.map f)
+              rw [hnat, Category.assoc, Category.assoc, ← Ψ'.map_comp, ← Ψ'.map_comp]
+              congr 2)
+        have hpowB : (Ring.jacobson B) ^ (loewyLength B) = 0 := jacobson_pow_loewyLength_eq_zero B
+        obtain ⟨H, hH_add, hH_lin, hHD, hHQ, βH, γD, hγD_β⟩ :=
+          adjoin_proj hspB hm2 hpowB E_A E_B F hF hFull hExt Ψ' hΨ' Φ₀ hΦ₀_exact β₀
+        obtain ⟨Φ, hΦ_add, hΦ_lin, hΦ_exact, ⟨γC⟩⟩ :=
+          extend_from_add_D_proj (k := k) E_A hm2 hpowB H hHD hHQ
+        have hΦF_exact : ∀ T : ShortComplex (FGModuleCat.{u} B), T.ShortExact → E_B.Conflation (T.map (Φ ⋙ F)) :=
+          fun T hT => hF (T.map Φ) (hΦ_exact T hT)
+        let η₀ : (addDProjProp B r).ι ⋙ (Φ ⋙ F) ≅ (addDProjProp B r).ι ⋙ Ψ' :=
+          (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight γC F ≪≫ βH
+        obtain ⟨βΦ, hβΦ_res⟩ :=
+          exists_natIso_of_restrict_addDProj E_B hm2 hpowB (Φ ⋙ F) Ψ' hΦF_exact hΨ' η₀
+        let e : ∀ i : ι, Φ.obj (S' i) ≅ Stilde i := fun i =>
+          γC.app ((annToAdd B r).obj (D' i)) ≪≫ γD.app (D' i) ≪≫ e₀' i
+        refine ⟨Φ, hΦ_add, hΦ_lin, βΦ, hΦ_exact, e, fun i => ?_⟩
+        have h1 : (βΦ.app (S' i)).hom = (η₀.app ((annToAdd B r).obj (D' i))).hom :=
+          congrArg (fun τ => τ.app ((annToAdd B r).obj (D' i))) hβΦ_res
+        have h2 : (η₀.app ((annToAdd B r).obj (D' i))).hom =
+            F.map (γC.app ((annToAdd B r).obj (D' i))).hom ≫ (βH.app ((annToAdd B r).obj (D' i))).hom := by
+          dsimp only [η₀, Iso.trans_hom, Functor.isoWhiskerRight_hom, Functor.associator]
+          simp
+        have h3 : (βH.app ((annToAdd B r).obj (D' i))).hom =
+            F.map (γD.app (D' i)).hom ≫ (β₀.app (D' i)).hom := (hγD_β (D' i)).symm
+        have h4 : (β₀.app (D' i)).hom = F.map (e₀' i).hom ≫ (ψ' i).hom := by
+          change (β₀'.app (S₀ i)).hom ≫ Ψ'.map (cIso (D' i)).hom = F.map (e₀' i).hom ≫ (ψ' i).hom
+          rw [← he₀'_β i, Category.assoc]
+          dsimp only [ψ₀, Iso.trans_hom, Functor.mapIso_hom]
+          rw [Category.assoc, ← Ψ'.map_comp, Iso.symm_hom, Iso.inv_hom_id, Ψ'.map_id, Category.comp_id]
+        rw [h1, h2, h3, h4]
+        change F.map ((γC.app ((annToAdd B r).obj (D' i))).hom ≫
+            (γD.app (D' i)).hom ≫ (e₀' i).hom) ≫ (ψ' i).hom = _
+        rw [F.map_comp, F.map_comp, Category.assoc, Category.assoc]
+        rfl
+  obtain ⟨Φ, hΦ_add, hΦ_lin, β, hΦ_exact, e, he_β⟩ :=
+    hInd (loewyLength A) A le_rfl hsplit Ψ hΨ S hS_simp hS_neq hS_cover ψ
+  have hS_inj : Function.Injective S := fun i j hEq => by
+    by_contra hne
+    exact (hS_neq hne).false (eqToIso hEq)
+  exact replaceObj_on_family E_A F Ψ Φ hΦ_exact β S hS_inj Stilde ψ e he_β
 
 end Theorem32
 

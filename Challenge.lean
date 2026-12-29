@@ -729,6 +729,24 @@ noncomputable def PropSplitK0.of {C : Type v} [Category.{u} C] [Preadditive C] [
 
 /-! ### The eight headline theorem statements -/
 
+/-- **Theorem A (one-sided split version, Remark 5.19).**
+Over any field `k` of arbitrary characteristic, let `(C, E)` be an essentially small,
+idempotent-complete, Hom-finite `k`-linear exact category with a projective generator `P` whose
+underlying additive category is a dualizing `k`-variety. Assuming only that `End_C(P)` is a split
+`k`-algebra (without assuming splitness on injectives), `E` admits an injective cogenerator `I`
+and `K₀(C, E)` is a finitely generated free abelian group. -/
+def MainExactOneSidedSplit : Prop :=
+  ∀ (k : Type u) [Field k]
+    (C : Type v) [Category.{u} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+    [EssentiallySmall.{u} C] [IsIdempotentComplete C] [Linear k C]
+    [∀ X Y : C, Module.Finite k (X ⟶ Y)]
+    (E : ExactStructure C) (P : C),
+    IsProjectiveGenerator E P →
+    IsDualizingVariety k C →
+    IsSplitAlgebra k (End P) →
+    (∃ I : C, IsInjectiveCogenerator E I) ∧
+    ∃ r : ℕ, Nonempty (ExactK0 E ≃+ (Fin r → ℤ))
+
 /-- **Theorem A & Corollary B (all fields, split version).**
 Over any field `k`, let `(C, E)` be an essentially small, idempotent-complete, Hom-finite
 `k`-linear exact category with a projective generator `P` whose underlying additive category is
@@ -934,6 +952,13 @@ theorem ResolvingPIC.Challenge.mainExactSplit :
 /-- **Theorem A & Corollary B (all algebraically closed fields, arbitrary characteristic).** -/
 theorem ResolvingPIC.Challenge.mainExactAlgClosed :
     ResolvingPIC.Statement.MainExactAlgClosed.{u, v} := by
+  sorry
+
+/-- **Remark 5.19 (one-sided splitting)**: over any field `k`, assuming only that `End_C(P)` is
+split (without splitness on injectives), `E` admits an injective cogenerator `I` and `K₀(C, E)`
+is free abelian of finite rank. -/
+theorem ResolvingPIC.Challenge.mainExactOneSidedSplit :
+    ResolvingPIC.Statement.MainExactOneSidedSplit.{u, v} := by
   sorry
 
 /-- **Resolving PIC (all fields, split version).**

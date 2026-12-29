@@ -398,7 +398,8 @@ private theorem mainExactSplit_firstHalf
   have hDual𝒳 : IsDualizingVariety k 𝒳.FullSubcategory :=
     (isDualizingVariety_iff_of_linearEquiv (k := k) eqv).mp hDual
   have hCF : Statement.IsContravariantlyFinite 𝒳 :=
-    isContravariantlyFinite_of_isDualizingVariety (k := k) hRes hDual𝒳
+    isContravariantlyFinite_of_isDualizingVariety (k := k)
+      (hRes.2.1 _ (fgModuleCat_projective_of_module_projective _)) hDual𝒳
   have hSplitEndP : IsSplitAlgebra k (End P) :=
     isSplitAlgebra_end_of_projective_splitEnd E hGen hSplitProj
   obtain ⟨D⟩ := SplitData.ofIsSplitAlgebra hSplitEndP
@@ -569,6 +570,181 @@ private theorem mainExactSplit_firstHalf
   let eK0E : ExactK0 E ≃+ (Fin D.m → ℤ) :=
     (exactK0EquivOfExactEquiv eqv hMor.2).trans eK0𝒳
   exact ⟨⟨I, hI_cogen⟩, D.m, hFinE, hCardE, ⟨eK0E⟩⟩
+
+/-- **Theorem A (one-sided split version, Remark 5.19)**: assuming only that `End_C(P)` is a split
+`k`-algebra (without assuming splitness of indecomposable injectives), `(C, E)` admits an
+injective cogenerator `I` and `ExactK0 E` is finitely generated free abelian (`≃+ (Fin r → ℤ)`). -/
+theorem mainExactOneSidedSplit : Statement.MainExactOneSidedSplit.{u, v} := by
+  intro k _ C _ _ _ _ _ _ _ _ E P hGen hDual hSplitEndP
+  have : Module.Finite k (End P) := module_finite_end_cat P
+  have : Module.Finite k (End P)ᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := End P))
+  let : IsNoetherianRing (End P)ᵐᵒᵖ := IsNoetherianRing.of_finite k (End P)ᵐᵒᵖ
+  have : IsArtinianRing (End P)ᵐᵒᵖ := IsArtinianRing.of_finite k (End P)ᵐᵒᵖ
+  let 𝒳 : ObjectProperty (RightMod (End P)) := MoritaImage P
+  have hMor := moritaImage_isResolving_and_reflects (k := k) E hGen
+  have hRes : IsResolving 𝒳 := hMor.1
+  have : 𝒳.IsClosedUnderIsomorphisms := hRes.1.1
+  have : 𝒳.ContainsZero := hRes.1.2.1
+  have : 𝒳.IsClosedUnderExtensions := hRes.1.2.2.1
+  have : 𝒳.IsStableUnderRetracts := hRes.1.2.2.2
+  have : 𝒳.IsClosedUnderBinaryProducts :=
+    ((TauCeti.ExactStructure.isExtensionClosed_abelian_iff 𝒳).mpr hRes.1.2.2.1).isClosedUnderBinaryProducts
+  let : Linear k 𝒳.FullSubcategory := linearFullSubcategoryRightMod (k := k) 𝒳
+  let eqv := moritaEquiv (k := k) E hGen
+  have : eqv.functor.Additive := moritaEquiv_functor_additive E hGen
+  have : eqv.functor.Linear k :=
+    { map_smul := fun {X Y} f c => by
+        apply ObjectProperty.hom_ext
+        change (moritaFunctor k P).map (c • f) = c • (moritaFunctor k P).map f
+        apply FGModuleCat.hom_ext; apply LinearMap.ext; intro u
+        apply MoritaHom.ext
+        change u.val ≫ (c • f) = (c • 𝟙 P) ≫ (u.val ≫ f)
+        rw [Linear.comp_smul, Linear.smul_comp, Category.id_comp] }
+  have hDual𝒳 : IsDualizingVariety k 𝒳.FullSubcategory :=
+    (isDualizingVariety_iff_of_linearEquiv (k := k) eqv).mp hDual
+  have hCF : Statement.IsContravariantlyFinite 𝒳 :=
+    isContravariantlyFinite_of_isDualizingVariety (k := k)
+      (hRes.2.1 _ (fgModuleCat_projective_of_module_projective _)) hDual𝒳
+  obtain ⟨D⟩ := SplitData.ofIsSplitAlgebra hSplitEndP
+  obtain ⟨EA⟩ := Approximations.exists_exact_approximation hSplitEndP 𝒳 hRes hCF
+  let Imod : RightMod (End P) := EA.injCogen
+  have hImod_inj : IsSubcatInjective 𝒳 Imod := EA.injCogen_isSubcatInjective hRes
+  have hImem : 𝒳 Imod := hImod_inj.1
+  let I : C := eqv.inverse.obj ⟨Imod, hImem⟩
+  have hI_inj : E.IsInjective I := by
+    refine (isInjective_iff_of_exactEquiv eqv hMor.2 I).mpr ?_
+    exact isSubcatInjective_closedUnderIso.of_iso
+      (𝒳.ι.mapIso (eqv.counitIso.app ⟨Imod, hImem⟩)).symm hImod_inj
+  have hPowI : ∀ n : ℕ, ∃ (hPn : 𝒳 (finPower Imod n)),
+      Nonempty (eqv.inverse.obj ⟨finPower Imod n, hPn⟩ ≅ finPower I n) := by
+    intro n
+    induction n with
+    | zero =>
+      refine ⟨𝒳.prop_of_isZero (isZero_zero _),
+        ⟨(eqv.inverse.map_isZero (show IsZero (⟨0, _⟩ : 𝒳.FullSubcategory) from by
+          rw [IsZero.iff_id_eq_zero]; apply ObjectProperty.hom_ext; simp)).iso (isZero_zero C)⟩⟩
+    | succ n ih =>
+      obtain ⟨hPn, ⟨ePn⟩⟩ := ih
+      have hSucc : 𝒳 (finPower Imod n ⊞ Imod) :=
+        𝒳.prop_X₂_of_shortExact
+          (ShortComplex.Splitting.shortExact
+            (ShortComplex.Splitting.ofHasBinaryBiproduct _ _)) hPn hImem
+      let eBipSub : (⟨finPower Imod n ⊞ Imod, hSucc⟩ : 𝒳.FullSubcategory) ≅
+          ⟨finPower Imod n, hPn⟩ ⊞ ⟨Imod, hImem⟩ :=
+        { hom := biprod.lift (ObjectProperty.homMk biprod.fst) (ObjectProperty.homMk biprod.snd)
+          inv := biprod.desc (ObjectProperty.homMk biprod.inl) (ObjectProperty.homMk biprod.inr)
+          hom_inv_id := by
+            rw [biprod.lift_desc]; apply ObjectProperty.hom_ext
+            change biprod.fst ≫ biprod.inl + biprod.snd ≫ biprod.inr = 𝟙 _
+            exact biprod.total
+          inv_hom_id := by
+            apply biprod.hom_ext'
+            · rw [biprod.inl_desc_assoc]; apply biprod.hom_ext
+              · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inl_fst]
+                apply ObjectProperty.hom_ext; exact biprod.inl_fst
+              · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inl_snd]
+                apply ObjectProperty.hom_ext; exact biprod.inl_snd
+            · rw [biprod.inr_desc_assoc]; apply biprod.hom_ext
+              · rw [Category.assoc, biprod.lift_fst, Category.comp_id, biprod.inr_fst]
+                apply ObjectProperty.hom_ext; exact biprod.inr_fst
+              · rw [Category.assoc, biprod.lift_snd, Category.comp_id, biprod.inr_snd]
+                apply ObjectProperty.hom_ext; exact biprod.inr_snd }
+      let eInvBip : eqv.inverse.obj (⟨finPower Imod n, hPn⟩ ⊞ ⟨Imod, hImem⟩) ≅
+          eqv.inverse.obj ⟨finPower Imod n, hPn⟩ ⊞ eqv.inverse.obj ⟨Imod, hImem⟩ :=
+        { hom := biprod.lift (eqv.inverse.map biprod.fst) (eqv.inverse.map biprod.snd)
+          inv := biprod.desc (eqv.inverse.map biprod.inl) (eqv.inverse.map biprod.inr)
+          hom_inv_id := by
+            rw [biprod.lift_desc, ← eqv.inverse.map_comp, ← eqv.inverse.map_comp,
+              ← eqv.inverse.map_add, biprod.total, eqv.inverse.map_id]
+          inv_hom_id := by
+            apply biprod.hom_ext'
+            · rw [biprod.inl_desc_assoc]; apply biprod.hom_ext
+              · rw [Category.assoc, biprod.lift_fst, ← eqv.inverse.map_comp, biprod.inl_fst,
+                  eqv.inverse.map_id, Category.comp_id, biprod.inl_fst]
+              · rw [Category.assoc, biprod.lift_snd, ← eqv.inverse.map_comp, biprod.inl_snd,
+                  eqv.inverse.map_zero, Category.comp_id, biprod.inl_snd]
+            · rw [biprod.inr_desc_assoc]; apply biprod.hom_ext
+              · rw [Category.assoc, biprod.lift_fst, ← eqv.inverse.map_comp, biprod.inr_fst,
+                  eqv.inverse.map_zero, Category.comp_id, biprod.inr_fst]
+              · rw [Category.assoc, biprod.lift_snd, ← eqv.inverse.map_comp, biprod.inr_snd,
+                  eqv.inverse.map_id, Category.comp_id, biprod.inr_snd] }
+      exact ⟨hSucc, ⟨eqv.inverse.mapIso eBipSub ≪≫ eInvBip ≪≫ biprod.mapIso ePn (Iso.refl I)⟩⟩
+  have hI_cogen : IsInjectiveCogenerator E I := by
+    refine ⟨hI_inj, fun X => ?_⟩
+    obtain ⟨m, S, hS, hS1, hS2, hS3⟩ :=
+      EA.exists_inflation_injCogen hRes (moritaFunctor_mem_moritaImage (k := k) P X)
+    obtain ⟨hPm, ⟨ePm⟩⟩ := hPowI m
+    let I' : C := eqv.inverse.obj ⟨finPower Imod m, hPm⟩
+    let Z : C := eqv.inverse.obj ⟨S.X₃, hS3⟩
+    have hI'_inAdd : InAdd I I' :=
+      ⟨m, ⟨{ i := ePm.hom, r := ePm.inv, retract := ePm.hom_inv_id }⟩⟩
+    let fSub : eqv.functor.obj X ⟶ eqv.functor.obj I' :=
+      ObjectProperty.homMk (eqToHom hS1.symm ≫ S.f ≫ eqToHom hS2) ≫
+        (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).inv
+    let gSub : eqv.functor.obj I' ⟶ eqv.functor.obj Z :=
+      (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom ≫
+        ObjectProperty.homMk (eqToHom hS2.symm ≫ S.g) ≫
+        (eqv.counitIso.app ⟨S.X₃, hS3⟩).inv
+    let iC : X ⟶ I' := eqv.fullyFaithfulFunctor.preimage fSub
+    let pC : I' ⟶ Z := eqv.fullyFaithfulFunctor.preimage gSub
+    have hinvI : (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).inv.hom ≫
+        (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom.hom = 𝟙 (finPower Imod m) :=
+      congrArg (fun τ : (⟨finPower Imod m, hPm⟩ : 𝒳.FullSubcategory) ⟶ ⟨finPower Imod m, hPm⟩ => τ.hom)
+        (Iso.inv_hom_id (eqv.counitIso.app ⟨finPower Imod m, hPm⟩))
+    have hinvZ : (eqv.counitIso.app ⟨S.X₃, hS3⟩).inv.hom ≫
+        (eqv.counitIso.app ⟨S.X₃, hS3⟩).hom.hom = 𝟙 S.X₃ :=
+      congrArg (fun τ : (⟨S.X₃, hS3⟩ : 𝒳.FullSubcategory) ⟶ ⟨S.X₃, hS3⟩ => τ.hom)
+        (Iso.inv_hom_id (eqv.counitIso.app ⟨S.X₃, hS3⟩))
+    have hip : iC ≫ pC = 0 := eqv.fullyFaithfulFunctor.map_injective (by
+      rw [eqv.functor.map_comp, eqv.functor.map_zero,
+        eqv.fullyFaithfulFunctor.map_preimage, eqv.fullyFaithfulFunctor.map_preimage]
+      apply ObjectProperty.hom_ext
+      change ((eqToHom hS1.symm ≫ S.f ≫ eqToHom hS2) ≫
+          (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).inv.hom) ≫
+        ((eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom.hom ≫
+          (eqToHom hS2.symm ≫ S.g) ≫ (eqv.counitIso.app ⟨S.X₃, hS3⟩).inv.hom) = 0
+      have hcomp : (eqToHom hS1.symm ≫ S.f ≫ eqToHom hS2) ≫
+          ((eqv.counitIso.app ⟨finPower Imod m, hPm⟩).inv.hom ≫
+            (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom.hom) ≫
+          (eqToHom hS2.symm ≫ S.g) ≫ (eqv.counitIso.app ⟨S.X₃, hS3⟩).inv.hom = 0 := by
+        rw [hinvI, Category.id_comp]; simp [Category.assoc, S.zero_assoc]
+      simpa only [Category.assoc] using hcomp)
+    have hConf : E.Conflation (ShortComplex.mk iC pC hip) := by
+      rw [hMor.2]
+      let eS : ((ShortComplex.mk iC pC hip).map eqv.functor).map 𝒳.ι ≅ S :=
+        ShortComplex.isoMk (eqToIso hS1.symm)
+          (𝒳.ι.mapIso (eqv.counitIso.app ⟨finPower Imod m, hPm⟩) ≪≫ eqToIso hS2.symm)
+          (𝒳.ι.mapIso (eqv.counitIso.app ⟨S.X₃, hS3⟩))
+          (by
+            change eqToHom hS1.symm ≫ S.f =
+              (eqv.functor.map iC).hom ≫
+                (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom.hom ≫ eqToHom hS2.symm
+            rw [eqv.fullyFaithfulFunctor.map_preimage]
+            change eqToHom hS1.symm ≫ S.f =
+              ((eqToHom hS1.symm ≫ S.f ≫ eqToHom hS2) ≫
+                (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).inv.hom) ≫
+              (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom.hom ≫ eqToHom hS2.symm
+            have hcomp : (eqToHom hS1.symm ≫ S.f ≫ eqToHom hS2) ≫
+                ((eqv.counitIso.app ⟨finPower Imod m, hPm⟩).inv.hom ≫
+                  (eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom.hom) ≫
+                eqToHom hS2.symm = eqToHom hS1.symm ≫ S.f := by
+              rw [hinvI, Category.id_comp]; simp [Category.assoc]
+            simpa only [Category.assoc] using hcomp.symm)
+          (by
+            change ((eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom.hom ≫ eqToHom hS2.symm) ≫ S.g =
+              (eqv.functor.map pC).hom ≫ (eqv.counitIso.app ⟨S.X₃, hS3⟩).hom.hom
+            rw [eqv.fullyFaithfulFunctor.map_preimage]
+            change ((eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom.hom ≫ eqToHom hS2.symm) ≫ S.g =
+              ((eqv.counitIso.app ⟨finPower Imod m, hPm⟩).hom.hom ≫
+                (eqToHom hS2.symm ≫ S.g) ≫ (eqv.counitIso.app ⟨S.X₃, hS3⟩).inv.hom) ≫
+              (eqv.counitIso.app ⟨S.X₃, hS3⟩).hom.hom
+            rw [Category.assoc, Category.assoc, Category.assoc, hinvZ, Category.comp_id])
+      exact ShortComplex.shortExact_of_iso eS.symm hS
+    exact ⟨I', iC, hI'_inAdd, ⟨Z, pC, hip, hConf⟩⟩
+  let Idata : InAddSplitK0Data Imod := buildInAddSplitK0Data (k := k) Imod
+  obtain ⟨⟨eK0𝒳⟩, _⟩ := EA.exactK0_free_and_rank_formula hRes D Idata
+  let eK0E : ExactK0 E ≃+ SubcatExactK0 𝒳 := exactK0EquivOfExactEquiv eqv hMor.2
+  exact ⟨⟨I, hI_cogen⟩, Module.finrank ℤ (SubcatExactK0 𝒳), ⟨eK0E.trans eK0𝒳⟩⟩
 
 /-- **Theorem A & Corollary B (all fields, split version)**: `Statement.MainExactSplit`. -/
 theorem mainExactSplit : Statement.MainExactSplit.{u, v} := by

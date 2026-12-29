@@ -2,12 +2,13 @@
 
 ## What is compared
 
-[Challenge.lean](../Challenge.lean) imports Mathlib only (36 Mathlib modules, 970 lines). It contains all definitions used by the eight headline statements and one `sorry` per statement. [ResolvingPIC/Statement.lean](../ResolvingPIC/Statement.lean) is the canonical statement source (verified byte-for-byte in sync by `scripts/generate_challenge.py --check`). [Solution.lean](../Solution.lean) imports `ResolvingPIC` without importing `Challenge` and proves all eight targets.
+[Challenge.lean](../Challenge.lean) imports Mathlib only (36 Mathlib modules, 995 lines). It contains all definitions used by the nine headline statements and one `sorry` per statement. [ResolvingPIC/Statement.lean](../ResolvingPIC/Statement.lean) is the canonical statement source (verified byte-for-byte in sync by `scripts/generate_challenge.py --check`). [Solution.lean](../Solution.lean) imports `ResolvingPIC` without importing `Challenge` and proves all nine targets.
 
 | Name in `ResolvingPIC.Challenge` | Content |
 | --- | --- |
 | `mainExactSplit` | Theorem A & Corollary B over every field under splitness |
 | `mainExactAlgClosed` | Theorem A & Corollary B over every algebraically closed field (arbitrary char) |
+| `mainExactOneSidedSplit` | Remark 5.19 (injective cogenerator & finite-rank free `K₀` assuming only `End(P)` split) |
 | `resolvingPICSplit` | Theorem 5.14 & Corollary 5.18 over every field under splitness |
 | `resolvingPICAlgClosed` | Theorem 5.14 & Corollary 5.18 over every algebraically closed field (arbitrary char) |
 | `auslanderSmaloSplit` | Theorem C (Auslander–Smalø equality) over every field under splitness |
@@ -39,8 +40,8 @@ Note that `.lake/packages` must be a real directory (not a symlink) for `./scrip
 ### What each check establishes
 
 1. `scripts/check-lean-sources.py` verifies module headers, line limits (≤ 10,000 lines), Lean parser checks on every module header, and SHA-256 digests of all 235 vendored Tau Ceti files against `vendor/TauCeti/upstream.json`.
-2. `scripts/generate_challenge.py --check` verifies that `Challenge.lean` matches `ResolvingPIC/Statement.lean` plus the eight comparison stubs.
-3. `scripts/audit_axioms.py` checks `#print axioms` on all eight `ResolvingPIC.Challenge.*` declarations (only `propext`, `Classical.choice`, `Quot.sound`).
+2. `scripts/generate_challenge.py --check` verifies that `Challenge.lean` matches `ResolvingPIC/Statement.lean` plus the nine comparison stubs.
+3. `scripts/audit_axioms.py` checks `#print axioms` on all nine `ResolvingPIC.Challenge.*` declarations (only `propext`, `Classical.choice`, `Quot.sound`).
 4. `scripts/scan_axioms.py` loads every library module and every vendored Tau Ceti module and scans all declarations (including private ones) to confirm no custom axioms or `sorryAx` appear anywhere in the proof closure.
 5. `./scripts/verify-comparator.sh`:
    - exports `Challenge` and `Solution` using Lake's pinned primitive target list;

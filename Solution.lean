@@ -28,6 +28,13 @@ theorem ResolvingPIC.Challenge.mainExactAlgClosed :
     ResolvingPIC.Statement.MainExactAlgClosed.{u, v} :=
   ResolvingPIC.mainExactAlgClosed
 
+/-- **Remark 5.19 (one-sided splitting)**: over any field `k`, assuming only that `End_C(P)` is
+split (without splitness on injectives), `E` admits an injective cogenerator `I` and `K₀(C, E)`
+is free abelian of finite rank. -/
+theorem ResolvingPIC.Challenge.mainExactOneSidedSplit :
+    ResolvingPIC.Statement.MainExactOneSidedSplit.{u, v} :=
+  ResolvingPIC.mainExactOneSidedSplit
+
 /-- **Resolving PIC (all fields, split version).**
 Over any field `k`, for a split finite-dimensional `k`-algebra `Λ` and a contravariantly finite
 resolving subcategory `𝒳 ⊆ mod Λ` whose indecomposable `Ext`-injectives have split endomorphism
