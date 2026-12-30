@@ -2,9 +2,9 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.LinearAlgebra.Trace
-public import ResolvingPIC.Approximations.AppCategory
-public import ResolvingPIC.Approximations.RadicalLift
-public import ResolvingPIC.Modules.DualityAndK0
+public import ExactCategoriesProjectiveInjective.Approximations.AppCategory
+public import ExactCategoriesProjectiveInjective.Approximations.RadicalLift
+public import ExactCategoriesProjectiveInjective.Modules.DualityAndK0
 
 /-!
 # Section 3.3: Exact approximations and the integral projection
@@ -26,10 +26,10 @@ This file formalizes Section 3.3 of the paper:
 @[expose] public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian TauCeti TauCeti.ExactStructure
-open ResolvingPIC.Statement ResolvingPIC.Modules ResolvingPIC.Bimodule
+open ExactCategoriesProjectiveInjective.Statement ExactCategoriesProjectiveInjective.Modules ExactCategoriesProjectiveInjective.Bimodule
 open scoped ZeroObject
 
-namespace ResolvingPIC.Approximations
+namespace ExactCategoriesProjectiveInjective.Approximations
 
 universe u
 
@@ -885,4 +885,4 @@ theorem ExactApproxData.exactK0_free_and_rank_formula
 
 end Proposition310
 
-end ResolvingPIC.Approximations
+end ExactCategoriesProjectiveInjective.Approximations

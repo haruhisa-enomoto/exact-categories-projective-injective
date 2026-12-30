@@ -1,12 +1,12 @@
 /-
-Copyright (c) 2026 Resolving PIC formalization contributors.
+Copyright (c) 2026 Resolving subcategory counting formalization contributors.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import ResolvingPIC.Bimodule.CharacterSpace
-public import ResolvingPIC.Bimodule.StableTrace
-public import ResolvingPIC.Bimodule.WittLift
+public import ExactCategoriesProjectiveInjective.Bimodule.CharacterSpace
+public import ExactCategoriesProjectiveInjective.Bimodule.StableTrace
+public import ExactCategoriesProjectiveInjective.Bimodule.WittLift
 
 /-!
 # Iterated bimodule tensor powers, cyclic rotations, and block composition
@@ -26,12 +26,12 @@ This file develops the bimodule infrastructure for the all-characteristic powere
 
 @[expose] public section
 
-open scoped TensorProduct Matrix ResolvingPIC.Bimodule.BalancedTensorBimod
+open scoped TensorProduct Matrix ExactCategoriesProjectiveInjective.Bimodule.BalancedTensorBimod
 open MulOpposite
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
-open ResolvingPIC.Statement
+open ExactCategoriesProjectiveInjective.Statement
 
 universe u w
 
@@ -1943,4 +1943,4 @@ theorem rotPowOp_blockComp_conj {B X : Type u}
 
 end RotPowOp
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule

@@ -8,9 +8,9 @@ public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Opposite
-public import ResolvingPIC.Modules.DualityAndK0
-public import ResolvingPIC.Modules.RadicalAndCover
-public import ResolvingPIC.Statement
+public import ExactCategoriesProjectiveInjective.Modules.DualityAndK0
+public import ExactCategoriesProjectiveInjective.Modules.RadicalAndCover
+public import ExactCategoriesProjectiveInjective.Statement
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.BaseChange
@@ -44,10 +44,10 @@ This file develops the exact-category infrastructure needed for Section 2 and th
 
 @[expose] public section
 
-namespace ResolvingPIC.Exact
+namespace ExactCategoriesProjectiveInjective.Exact
 
 open CategoryTheory CategoryTheory.Limits Opposite
-open ResolvingPIC.Statement ResolvingPIC.Modules
+open ExactCategoriesProjectiveInjective.Statement ExactCategoriesProjectiveInjective.Modules
 open scoped ZeroObject
 
 universe u v
@@ -3826,4 +3826,4 @@ theorem morita_proj_simple_card_eq [EssentiallySmall.{u} C] [IsIdempotentComplet
 
 end MoritaExtAndCounts
 
-end ResolvingPIC.Exact
+end ExactCategoriesProjectiveInjective.Exact

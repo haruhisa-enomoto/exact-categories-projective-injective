@@ -118,7 +118,7 @@ def build_exports(work, prefix, config, exports):
     lake = tools / "lake"
     targets = export_targets(prefix, config)
     print(f"Exporting {len(targets)} targets.", flush=True)
-    run("Lake build", [lake, "build", "ResolvingPIC", "Challenge", "Solution"])
+    run("Lake build", [lake, "build", "ExactCategoriesProjectiveInjective", "Challenge", "Solution"])
     for role, path in exports.items():
         with path.open("xb") as stream:
             run(f"{role} export", [lake, "env", tools / "leanexport",
@@ -222,7 +222,7 @@ def main():
         if args.keep:
             check(args.keep.resolve(), args)
         else:
-            with tempfile.TemporaryDirectory(prefix="resolving-pic-") as tmp:
+            with tempfile.TemporaryDirectory(prefix="exact-proj-inj-") as tmp:
                 check(Path(tmp), args)
     except subprocess.CalledProcessError as exc:
         if exc.stdout or exc.stderr:

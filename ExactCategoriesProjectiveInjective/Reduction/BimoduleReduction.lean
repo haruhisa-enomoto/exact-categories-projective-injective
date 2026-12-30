@@ -1,7 +1,7 @@
 module
 
-public import ResolvingPIC.Bimodule.TraceTheorem
-public import ResolvingPIC.Reduction.InjFunctors
+public import ExactCategoriesProjectiveInjective.Bimodule.TraceTheorem
+public import ExactCategoriesProjectiveInjective.Reduction.InjFunctors
 
 /-!
 # Section 4 & Theorem 5.14: Bimodule reduction and the resolving `K₀` rank theorem
@@ -20,7 +20,7 @@ This file formalizes Section 4 and Theorem 5.14 of the paper:
    `rank K₀(𝒳) - |Λ| = tr(leftMatrix B) - tr(rightMatrix B)`.
 5. **Proposition 4.4**: the contractions `εL, εR : B ⊗_Γ B → B` are stably invertible modulo
    projective `Γ`-bimodules (`IsStablyIso k Γ εL` and `IsStablyIso k Γ εR`).
-6. **Theorem 5.14 (`resolvingPICSplit_main`)**: combining Proposition 4.2, Proposition 4.4, and
+6. **Theorem 5.14 (`resolvingCountingSplit_main`)**: combining Proposition 4.2, Proposition 4.4, and
    the all-characteristic Bimodule Trace Theorem (`trace_leftMatrix_eq_rightMatrix`) proves that
    `𝒳` has an injective cogenerator `I` and `SubcatExactK0 𝒳 ≃+ (Fin D.m → ℤ)` where
    `D.m = Nat.card (SubcatIndClasses (isRightProj Λ))`.
@@ -29,10 +29,10 @@ This file formalizes Section 4 and Theorem 5.14 of the paper:
 @[expose] public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian TauCeti
-open ResolvingPIC.Statement ResolvingPIC.Modules ResolvingPIC.Approximations ResolvingPIC.Bimodule
-open scoped TensorProduct ZeroObject ResolvingPIC.Bimodule.BalancedTensorBimod
+open ExactCategoriesProjectiveInjective.Statement ExactCategoriesProjectiveInjective.Modules ExactCategoriesProjectiveInjective.Approximations ExactCategoriesProjectiveInjective.Bimodule
+open scoped TensorProduct ZeroObject ExactCategoriesProjectiveInjective.Bimodule.BalancedTensorBimod
 
-namespace ResolvingPIC.Reduction
+namespace ExactCategoriesProjectiveInjective.Reduction
 
 universe u
 
@@ -4001,13 +4001,13 @@ theorem prop_contractions [IsArtinianRing Λᵐᵒᵖ] (D : SplitData k Λ)
     dR := dR, sFR := sFR, rFR := rFR, hretR := hretR
     hIsoL := hIsoL, hIsoR := hIsoR }⟩
 
-/-- **Theorem 5.14 (`resolvingPICSplit_main`)**: Let `Λ` be a split finite-dimensional `k`-algebra
+/-- **Theorem 5.14 (`resolvingCountingSplit_main`)**: Let `Λ` be a split finite-dimensional `k`-algebra
 over an arbitrary field `k` with `D : SplitData k Λ`, and let `𝒳 ⊆ RightMod Λ` be a
 contravariantly finite resolving subcategory such that every indecomposable relatively injective
 object has split endomorphism ring. Then `𝒳` admits an injective cogenerator `I` (with
 `IsSubcatInjective 𝒳 = InAdd I`) and `SubcatExactK0 𝒳 ≃+ (Fin D.m → ℤ)` (so
 `Module.finrank ℤ (SubcatExactK0 𝒳) = D.m`). -/
-theorem resolvingPICSplit_main
+theorem resolvingCountingSplit_main
     (hsplit : IsSplitAlgebra k Λ) (D : SplitData k Λ)
     (𝒳 : ObjectProperty (RightMod Λ)) (hRes : IsResolving 𝒳) (hCF : IsContravariantlyFinite 𝒳)
     (hSplitInj : ∀ J : RightMod Λ, IsSubcatInjective 𝒳 J → Statement.IsIndecomposable J → IsSplitEnd k J) :
@@ -4065,4 +4065,4 @@ theorem resolvingPICSplit_main
 
 end MainReduction
 
-end ResolvingPIC.Reduction
+end ExactCategoriesProjectiveInjective.Reduction

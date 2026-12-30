@@ -9,10 +9,10 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.Jacobson.Artinian
 public import Mathlib.RingTheory.SimpleModule.Basic
-public import ResolvingPIC.Bimodule.ProjectiveTrace
-public import ResolvingPIC.Bimodule.SplitAlgebra
-public import ResolvingPIC.Modules.RadicalAndCover
-public import ResolvingPIC.Statement
+public import ExactCategoriesProjectiveInjective.Bimodule.ProjectiveTrace
+public import ExactCategoriesProjectiveInjective.Bimodule.SplitAlgebra
+public import ExactCategoriesProjectiveInjective.Modules.RadicalAndCover
+public import ExactCategoriesProjectiveInjective.Statement
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.CategoryTheory.Preadditive.Indecomposable
@@ -55,9 +55,9 @@ Section 3.3 (`ExactApproximation.lean`), Section 4 (`BimoduleReduction.lean`), a
 open CategoryTheory CategoryTheory.Limits Opposite
 open scoped ZeroObject
 
-namespace ResolvingPIC.Modules
+namespace ExactCategoriesProjectiveInjective.Modules
 
-open ResolvingPIC.Statement ResolvingPIC.Bimodule
+open ExactCategoriesProjectiveInjective.Statement ExactCategoriesProjectiveInjective.Bimodule
 
 universe u v
 
@@ -2500,4 +2500,4 @@ theorem isSplitAlgebra_end_of_isSplitEnd {k : Type u} [Field k]
 
 end SplitEnd
 
-end ResolvingPIC.Modules
+end ExactCategoriesProjectiveInjective.Modules

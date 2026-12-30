@@ -38,7 +38,7 @@ This file proves:
 
 @[expose] public section
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
 universe u w
 
@@ -1299,4 +1299,4 @@ theorem poweredTrace_eq_frob_inv_of_pow_succ_eq_one [CharP k p] [IsAlgClosed k]
 
 end PoweredTrace
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule

@@ -8,14 +8,14 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = """import ResolvingPIC
+SOURCE = """import ExactCategoriesProjectiveInjective
 import Solution
 
 open Lean in
 #eval show CoreM Unit from do
   let env ← getEnv
   let allowed := [``propext, ``Classical.choice, ``Quot.sound]
-  let inLibrary := fun (mod : Name) => (`ResolvingPIC).isPrefixOf mod || mod == `Solution
+  let inLibrary := fun (mod : Name) => (`ExactCategoriesProjectiveInjective).isPrefixOf mod || mod == `Solution
   let inVendor := fun (mod : Name) => (`TauCeti).isPrefixOf mod
   for mod in env.header.moduleNames do
     if inLibrary mod || inVendor mod then
@@ -51,9 +51,9 @@ def main():
     line = next((entry for entry in result.stdout.splitlines() if entry.startswith("scanned ")), None)
     if result.returncode or line is None or not line.endswith("other #[]"):
         raise SystemExit(result.stdout[-2000:])
-    expected = {"ResolvingPIC", "Solution"} | {
+    expected = {"ExactCategoriesProjectiveInjective", "Solution"} | {
         ".".join(p.relative_to(ROOT).with_suffix("").parts)
-        for p in (ROOT / "ResolvingPIC").rglob("*.lean")
+        for p in (ROOT / "ExactCategoriesProjectiveInjective").rglob("*.lean")
     }
     vendor = ROOT / "vendor/TauCeti"
     expected.update(".".join(p.relative_to(vendor).with_suffix("").parts)

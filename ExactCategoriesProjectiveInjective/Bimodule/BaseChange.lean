@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 Resolving PIC formalization contributors.
+Copyright (c) 2026 Resolving subcategory counting formalization contributors.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
@@ -10,8 +10,8 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import TauCeti.RingTheory.Jacobson.BaseChange
-public import ResolvingPIC.Bimodule.ProjectiveTrace
-public import ResolvingPIC.Bimodule.StableTrace
+public import ExactCategoriesProjectiveInjective.Bimodule.ProjectiveTrace
+public import ExactCategoriesProjectiveInjective.Bimodule.StableTrace
 
 /-!
 # Base change of split algebras and bimodules
@@ -31,11 +31,11 @@ and a finite-dimensional `Γ`-bimodule `B`:
 @[expose] public section
 
 open scoped TensorProduct Matrix
-open scoped ResolvingPIC.Bimodule.BalancedTensorBimod
+open scoped ExactCategoriesProjectiveInjective.Bimodule.BalancedTensorBimod
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
-open ResolvingPIC.Statement
+open ExactCategoriesProjectiveInjective.Statement
 
 universe u
 
@@ -2717,4 +2717,4 @@ theorem SplitData.rightMatrix_baseChange {k K Γ B : Type u} [Field k] [Field K]
 
 end BimodBaseChange
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule

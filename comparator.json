@@ -2,15 +2,15 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "ResolvingPIC.Challenge.mainExactSplit",
-    "ResolvingPIC.Challenge.mainExactAlgClosed",
-    "ResolvingPIC.Challenge.mainExactOneSidedSplit",
-    "ResolvingPIC.Challenge.resolvingPICSplit",
-    "ResolvingPIC.Challenge.resolvingPICAlgClosed",
-    "ResolvingPIC.Challenge.auslanderSmaloSplit",
-    "ResolvingPIC.Challenge.auslanderSmaloAlgClosed",
-    "ResolvingPIC.Challenge.dualizingCharacterizations",
-    "ResolvingPIC.Challenge.bimoduleTraceTheorem"
+    "ExactCategoriesProjectiveInjective.Challenge.mainExactSplit",
+    "ExactCategoriesProjectiveInjective.Challenge.mainExactAlgClosed",
+    "ExactCategoriesProjectiveInjective.Challenge.mainExactOneSidedSplit",
+    "ExactCategoriesProjectiveInjective.Challenge.resolvingCountingSplit",
+    "ExactCategoriesProjectiveInjective.Challenge.resolvingCountingAlgClosed",
+    "ExactCategoriesProjectiveInjective.Challenge.auslanderSmaloSplit",
+    "ExactCategoriesProjectiveInjective.Challenge.auslanderSmaloAlgClosed",
+    "ExactCategoriesProjectiveInjective.Challenge.dualizingCharacterizations",
+    "ExactCategoriesProjectiveInjective.Challenge.bimoduleTraceTheorem"
   ],
   "definition_names": [],
   "permitted_axioms": [

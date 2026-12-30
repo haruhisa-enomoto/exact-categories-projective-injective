@@ -8,13 +8,13 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
-public import ResolvingPIC.Statement
+public import ExactCategoriesProjectiveInjective.Statement
 
 /-!
 # Balanced tensor products, bimodule homomorphisms, and dual bases
 
-This file develops the working API for `ResolvingPIC.Statement.BalancedTensor`,
-`ResolvingPIC.Statement.BimodHom`, and `ResolvingPIC.Statement.FreeBimod` over a
+This file develops the working API for `ExactCategoriesProjectiveInjective.Statement.BalancedTensor`,
+`ExactCategoriesProjectiveInjective.Statement.BimodHom`, and `ExactCategoriesProjectiveInjective.Statement.FreeBimod` over a
 finite-dimensional `k`-algebra `Γ`, together with iterated tensor powers and finite dual bases
 for projective left and right `Γ`-modules.
 -/
@@ -23,9 +23,9 @@ for projective left and right `Γ`-modules.
 
 open scoped TensorProduct
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
-open ResolvingPIC.Statement
+open ExactCategoriesProjectiveInjective.Statement
 
 universe u
 
@@ -225,7 +225,7 @@ theorem balancedTensor_isScalarTower_right [Module Γᵐᵒᵖ N] [SMulCommClass
 
 /- Scoped bimodule instances for `BalancedTensor k Γ M N`, definitionally equal to
 `BalancedTensor.leftModule` and `BalancedTensor.rightModule`. Open with
-`open scoped ResolvingPIC.Bimodule.BalancedTensorBimod`. -/
+`open scoped ExactCategoriesProjectiveInjective.Bimodule.BalancedTensorBimod`. -/
 namespace BalancedTensorBimod
 
 noncomputable scoped instance leftModule [Module Γ M] [SMulCommClass Γ Γᵐᵒᵖ M]
@@ -626,4 +626,4 @@ theorem exists_finite_right_dualBasis {M : Type u} [AddCommGroup M] [Module Γ�
 
 end DualBasis
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule

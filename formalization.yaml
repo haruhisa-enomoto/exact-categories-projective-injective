@@ -70,12 +70,12 @@ status:
     statement of Remark 5.19 (mainExactOneSidedSplit, giving an injective
     cogenerator and finite-rank free K₀ assuming only End(P) split); the
     resolving subcategory counting and Grothendieck group theorem
-    (resolvingPICSplit and resolvingPICAlgClosed); Theorem C / Auslander–Smalø
+    (resolvingCountingSplit and resolvingCountingAlgClosed); Theorem C / Auslander–Smalø
     equality (auslanderSmaloSplit and auslanderSmaloAlgClosed); Theorem 2.4 on
     six equivalent characterizations of dualizing k-varieties over every field
     (dualizingCharacterizations); and Theorem 5.1 strengthened to arbitrary
     characteristic over every split finite-dimensional algebra
-    (bimoduleTraceTheorem). Solution.lean proves all nine from ResolvingPIC
+    (bimoduleTraceTheorem). Solution.lean proves all nine from ExactCategoriesProjectiveInjective
     without importing Challenge.lean, and the library covers every numbered
     mathematical statement in Sections 2–5 of the frozen draft.
   sorry_count: 0
@@ -123,7 +123,7 @@ fidelity:
     4. Expository remarks and examples (Remarks 2.3, 3.7, 3.8, 5.3, 5.6, 5.20,
        5.21; Examples 3.11, 3.12, 5.2) are not formalized as standalone
        theorems; the mathematical content of Remark 5.19 is formalized directly
-       in mainExactSplit, mainExactOneSidedSplit, resolvingPICSplit,
+       in mainExactSplit, mainExactOneSidedSplit, resolvingCountingSplit,
        auslanderSmaloSplit, and bimoduleTraceTheorem.
 
 review:
@@ -133,52 +133,52 @@ review:
     recorded. No priority claim is made.
 
 alignment:
-  namespace: "ResolvingPIC"
+  namespace: "ExactCategoriesProjectiveInjective"
   statements:
     - source: "Draft Theorem A (Theorem 5.15), Corollary B (Corollary 5.16), and Remark 5.19, strengthened to arbitrary characteristic under splitness"
-      lean: "ResolvingPIC.Challenge.mainExactSplit"
+      lean: "ExactCategoriesProjectiveInjective.Challenge.mainExactSplit"
       module: "Challenge"
       status: "proved"
-      note: "Proved in Solution.lean from ResolvingPIC.mainExactSplit."
+      note: "Proved in Solution.lean from ExactCategoriesProjectiveInjective.mainExactSplit."
     - source: "Draft Theorem A (Theorem 5.15) and Corollary B (Corollary 5.16), strengthened to algebraically closed fields of arbitrary characteristic"
-      lean: "ResolvingPIC.Challenge.mainExactAlgClosed"
+      lean: "ExactCategoriesProjectiveInjective.Challenge.mainExactAlgClosed"
       module: "Challenge"
       status: "proved"
-      note: "Proved in Solution.lean from ResolvingPIC.mainExactAlgClosed."
+      note: "Proved in Solution.lean from ExactCategoriesProjectiveInjective.mainExactAlgClosed."
     - source: "Draft Remark 5.19 (one-sided splitting: injective cogenerator and finite-rank free K₀ assuming only End(P) split, over every field)"
-      lean: "ResolvingPIC.Challenge.mainExactOneSidedSplit"
+      lean: "ExactCategoriesProjectiveInjective.Challenge.mainExactOneSidedSplit"
       module: "Challenge"
       status: "proved"
-      note: "Proved in Solution.lean from ResolvingPIC.mainExactOneSidedSplit."
+      note: "Proved in Solution.lean from ExactCategoriesProjectiveInjective.mainExactOneSidedSplit."
     - source: "Draft Theorem 5.14, Corollary 5.18, and Remark 5.19, strengthened to arbitrary characteristic under splitness"
-      lean: "ResolvingPIC.Challenge.resolvingPICSplit"
+      lean: "ExactCategoriesProjectiveInjective.Challenge.resolvingCountingSplit"
       module: "Challenge"
       status: "proved"
-      note: "Proved in Solution.lean from ResolvingPIC.resolvingPICSplit."
+      note: "Proved in Solution.lean from ExactCategoriesProjectiveInjective.resolvingCountingSplit."
     - source: "Draft Theorem 5.14 and Corollary 5.18, strengthened to algebraically closed fields of arbitrary characteristic"
-      lean: "ResolvingPIC.Challenge.resolvingPICAlgClosed"
+      lean: "ExactCategoriesProjectiveInjective.Challenge.resolvingCountingAlgClosed"
       module: "Challenge"
       status: "proved"
-      note: "Proved in Solution.lean from ResolvingPIC.resolvingPICAlgClosed."
+      note: "Proved in Solution.lean from ExactCategoriesProjectiveInjective.resolvingCountingAlgClosed."
     - source: "Draft Theorem C (Theorem 5.17) and Remark 5.19, strengthened to arbitrary characteristic under splitness"
-      lean: "ResolvingPIC.Challenge.auslanderSmaloSplit"
+      lean: "ExactCategoriesProjectiveInjective.Challenge.auslanderSmaloSplit"
       module: "Challenge"
       status: "proved"
-      note: "Proved in Solution.lean from ResolvingPIC.auslanderSmaloSplit."
+      note: "Proved in Solution.lean from ExactCategoriesProjectiveInjective.auslanderSmaloSplit."
     - source: "Draft Theorem C (Theorem 5.17), strengthened to algebraically closed fields of arbitrary characteristic"
-      lean: "ResolvingPIC.Challenge.auslanderSmaloAlgClosed"
+      lean: "ExactCategoriesProjectiveInjective.Challenge.auslanderSmaloAlgClosed"
       module: "Challenge"
       status: "proved"
-      note: "Proved in Solution.lean from ResolvingPIC.auslanderSmaloAlgClosed."
+      note: "Proved in Solution.lean from ExactCategoriesProjectiveInjective.auslanderSmaloAlgClosed."
     - source: "Draft Theorem 2.4 (six equivalent characterizations of dualizing k-varieties over every field)"
-      lean: "ResolvingPIC.Challenge.dualizingCharacterizations"
+      lean: "ExactCategoriesProjectiveInjective.Challenge.dualizingCharacterizations"
       module: "Challenge"
       status: "proved"
-      note: "Proved in Solution.lean from ResolvingPIC.dualizingCharacterizations."
+      note: "Proved in Solution.lean from ExactCategoriesProjectiveInjective.dualizingCharacterizations."
     - source: "Draft Theorem 5.1 (Bimodule Trace Theorem), strengthened to arbitrary characteristic over every split finite-dimensional algebra"
-      lean: "ResolvingPIC.Challenge.bimoduleTraceTheorem"
+      lean: "ExactCategoriesProjectiveInjective.Challenge.bimoduleTraceTheorem"
       module: "Challenge"
       status: "proved"
-      note: "Proved in Solution.lean from ResolvingPIC.bimoduleTraceTheorem."
+      note: "Proved in Solution.lean from ExactCategoriesProjectiveInjective.bimoduleTraceTheorem."
 
 acknowledgements: "Lean, Mathlib, and the Tau Ceti Lean project."

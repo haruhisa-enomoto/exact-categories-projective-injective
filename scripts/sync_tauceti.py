@@ -25,7 +25,7 @@ def scan_tauceti_imports(path: Path) -> set[str]:
 
 def main() -> None:
     roots: set[str] = set()
-    for p in [ROOT / "ResolvingPIC.lean", ROOT / "Solution.lean", *(ROOT / "ResolvingPIC").rglob("*.lean")]:
+    for p in [ROOT / "ExactCategoriesProjectiveInjective.lean", ROOT / "Solution.lean", *(ROOT / "ExactCategoriesProjectiveInjective").rglob("*.lean")]:
         if p.is_file():
             roots |= scan_tauceti_imports(p)
 

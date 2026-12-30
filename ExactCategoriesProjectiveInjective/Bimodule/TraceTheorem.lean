@@ -2,20 +2,20 @@ module
 
 public import Mathlib.Algebra.CharP.Algebra
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import ResolvingPIC.Bimodule.BaseChange
-public import ResolvingPIC.Bimodule.PoweredClosing
-public import ResolvingPIC.Bimodule.ProjectiveTrace
-public import ResolvingPIC.Bimodule.SplitAlgebra
-public import ResolvingPIC.Bimodule.StableTrace
-public import ResolvingPIC.Bimodule.TensorPower
-public import ResolvingPIC.Bimodule.WittLift
-public import ResolvingPIC.Statement
+public import ExactCategoriesProjectiveInjective.Bimodule.BaseChange
+public import ExactCategoriesProjectiveInjective.Bimodule.PoweredClosing
+public import ExactCategoriesProjectiveInjective.Bimodule.ProjectiveTrace
+public import ExactCategoriesProjectiveInjective.Bimodule.SplitAlgebra
+public import ExactCategoriesProjectiveInjective.Bimodule.StableTrace
+public import ExactCategoriesProjectiveInjective.Bimodule.TensorPower
+public import ExactCategoriesProjectiveInjective.Bimodule.WittLift
+public import ExactCategoriesProjectiveInjective.Statement
 
 /-!
 # Theorem 5.1: All-Characteristic Bimodule Trace Theorem
 
 This file completes the proof of the all-characteristic Bimodule Trace Theorem
-(`ResolvingPIC.Statement.BimoduleTraceTheorem`):
+(`ExactCategoriesProjectiveInjective.Statement.BimoduleTraceTheorem`):
 
 Let `k` be any field, `Γ` a split finite-dimensional `k`-algebra, `B` a finite-dimensional
 biprojective `Γ`-bimodule (central over `k`), and `ε : B → Γ` a bimodule homomorphism whose
@@ -25,7 +25,7 @@ projective bimodules. Then the induced endomorphisms `- ⊗_Γ B` on `K₀^sp(pr
 
 ## Proof structure
 
-1. **Characteristic 0**: already proved in `ResolvingPIC.Bimodule.CharacterSpace`
+1. **Characteristic 0**: already proved in `ExactCategoriesProjectiveInjective.Bimodule.CharacterSpace`
    (`trace_leftMatrix_eq_rightMatrix_of_charZero`).
 2. **Characteristic `p > 0`, algebraically closed `K`**: compare the powered character formula
    (`powered_char_formula`) for `(D, B)` with `wittReduction p r K` against `(D.op, BimodOp B)`
@@ -36,16 +36,16 @@ projective bimodules. Then the induced endomorphisms `- ⊗_Γ B` on `K₀^sp(pr
 3. **Characteristic `p > 0`, arbitrary field `k`**: base-change `(D, B, ε, εL, εR)` to
    `K = AlgebraicClosure k` via `BaseChange`, apply the algebraically closed case, and pull back
    matrices via `SplitData.leftMatrix_baseChange` and `SplitData.rightMatrix_baseChange`.
-4. **Assembly**: deduce `ResolvingPIC.Statement.BimoduleTraceTheorem` by splitting on `CharP.exists k`
+4. **Assembly**: deduce `ExactCategoriesProjectiveInjective.Statement.BimoduleTraceTheorem` by splitting on `CharP.exists k`
    and connecting `D.leftMatrix B` / `D.rightMatrix B` to `D.leftProjEnd B` / `D.rightProjEnd B`.
 -/
 
 @[expose] public section
 
-open scoped TensorProduct ResolvingPIC.Bimodule.BalancedTensorBimod
-open ResolvingPIC.Statement
+open scoped TensorProduct ExactCategoriesProjectiveInjective.Bimodule.BalancedTensorBimod
+open ExactCategoriesProjectiveInjective.Statement
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
 universe u
 
@@ -612,7 +612,7 @@ theorem trace_leftMatrix_eq_rightMatrix {k Γ : Type u} [Field k]
     exact trace_leftMatrix_eq_rightMatrix_of_charP (p := p) D ε εL εR hεL hεR hIsoL hIsoR
 
 /-- **Theorem 5.1 (All-characteristic Bimodule Trace Theorem)**, proving
-`ResolvingPIC.Statement.BimoduleTraceTheorem`. -/
+`ExactCategoriesProjectiveInjective.Statement.BimoduleTraceTheorem`. -/
 theorem bimoduleTraceTheorem : Statement.BimoduleTraceTheorem := by
   intro k _ Γ _ _ _ B _ _ _ _ _ _ _ _ _ _ ε hsplit hStab
   let _ := IsNoetherianRing.of_finite k Γ
@@ -632,4 +632,4 @@ theorem bimoduleTraceTheorem : Statement.BimoduleTraceTheorem := by
   rw [D.trace_rightProjEnd B, D.trace_leftProjEnd B]
   exact (trace_leftMatrix_eq_rightMatrix D ε εL εR hεL hεR hIsoL hIsoR).symm
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule

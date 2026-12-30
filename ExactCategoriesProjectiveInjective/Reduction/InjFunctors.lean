@@ -1,7 +1,7 @@
 module
 
-public import ResolvingPIC.Approximations.ExactApproximation
-public import ResolvingPIC.Modules.DualityAndK0
+public import ExactCategoriesProjectiveInjective.Approximations.ExactApproximation
+public import ExactCategoriesProjectiveInjective.Modules.DualityAndK0
 
 /-!
 # Lemma 4.3: Structure and natural splitting of exact functors into `ℐ(𝒳)`
@@ -27,10 +27,10 @@ This file formalizes the dual-Yoneda representation for exact `k`-linear functor
 @[expose] public section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian TauCeti TauCeti.ExactStructure
-open ResolvingPIC.Statement ResolvingPIC.Modules ResolvingPIC.Approximations ResolvingPIC.Bimodule
+open ExactCategoriesProjectiveInjective.Statement ExactCategoriesProjectiveInjective.Modules ExactCategoriesProjectiveInjective.Approximations ExactCategoriesProjectiveInjective.Bimodule
 open scoped ZeroObject
 
-namespace ResolvingPIC.Reduction
+namespace ExactCategoriesProjectiveInjective.Reduction
 
 universe u
 
@@ -843,4 +843,4 @@ theorem injFunctor_natRetraction (D : SplitData k Λ)
 
 end DualHomModule
 
-end ResolvingPIC.Reduction
+end ExactCategoriesProjectiveInjective.Reduction

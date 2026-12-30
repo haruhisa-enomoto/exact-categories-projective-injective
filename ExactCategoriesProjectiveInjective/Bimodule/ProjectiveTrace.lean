@@ -6,9 +6,9 @@ public import Mathlib.Algebra.DirectSum.Internal
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
-public import ResolvingPIC.Bimodule.BalancedTensor
-public import ResolvingPIC.Bimodule.SplitAlgebra
-public import ResolvingPIC.Statement
+public import ExactCategoriesProjectiveInjective.Bimodule.BalancedTensor
+public import ExactCategoriesProjectiveInjective.Bimodule.SplitAlgebra
+public import ExactCategoriesProjectiveInjective.Statement
 public import TauCeti.RingTheory.Idempotents.Projective
 public import TauCeti.RingTheory.Idempotents.Semiperfect
 public import TauCeti.RingTheory.KrullSchmidt.Existence
@@ -38,9 +38,9 @@ this file develops:
 open scoped TensorProduct DirectSum
 open CategoryTheory CategoryTheory.Limits MulOpposite
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
-open ResolvingPIC.Statement
+open ExactCategoriesProjectiveInjective.Statement
 
 universe u w
 
@@ -2216,4 +2216,4 @@ theorem SplitData.rightProjEnd_of [Module.Finite k Γ] (D : SplitData k Γ)
 
 end BimoduleMatrices
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule

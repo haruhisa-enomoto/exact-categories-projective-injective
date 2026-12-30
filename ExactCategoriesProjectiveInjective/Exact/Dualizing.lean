@@ -5,10 +5,10 @@ public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Homology.ShortComplex.Pullback
 public import Mathlib.Algebra.Homology.ShortComplex.Pushout
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-public import ResolvingPIC.Exact.MoritaEmbedding
-public import ResolvingPIC.Modules.DualityAndK0
-public import ResolvingPIC.Modules.RadicalAndCover
-public import ResolvingPIC.Statement
+public import ExactCategoriesProjectiveInjective.Exact.MoritaEmbedding
+public import ExactCategoriesProjectiveInjective.Modules.DualityAndK0
+public import ExactCategoriesProjectiveInjective.Modules.RadicalAndCover
+public import ExactCategoriesProjectiveInjective.Statement
 public import TauCeti.Algebra.Category.FGModuleCat.Approximation
 public import TauCeti.Algebra.Category.FGModuleCat.Approximation.Special
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
@@ -57,9 +57,9 @@ contravariantly finite extension- and summand-closed subcategories of `RightMod 
 open CategoryTheory CategoryTheory.Limits Opposite TauCeti
 open scoped ZeroObject
 
-namespace ResolvingPIC.Exact
+namespace ExactCategoriesProjectiveInjective.Exact
 
-open ResolvingPIC.Statement ResolvingPIC.Modules ResolvingPIC.Bimodule
+open ExactCategoriesProjectiveInjective.Statement ExactCategoriesProjectiveInjective.Modules ExactCategoriesProjectiveInjective.Bimodule
 
 universe u v
 
@@ -4272,4 +4272,4 @@ theorem dualizingCharacterizations_moreover
 
 end SimpleApproxAndTheorem24
 
-end ResolvingPIC.Exact
+end ExactCategoriesProjectiveInjective.Exact

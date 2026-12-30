@@ -6,8 +6,8 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.HopkinsLevitzki
 public import Mathlib.RingTheory.Jacobson.Semiprimary
-public import ResolvingPIC.Bimodule.SplitAlgebra
-public import ResolvingPIC.Statement
+public import ExactCategoriesProjectiveInjective.Bimodule.SplitAlgebra
+public import ExactCategoriesProjectiveInjective.Statement
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.Algebra.Category.FGModuleCat.Projective
@@ -36,7 +36,7 @@ particular, any finite-dimensional `k`-algebra) used in the radical-sequence lif
 open CategoryTheory CategoryTheory.Limits TauCeti
 open scoped ZeroObject
 
-namespace ResolvingPIC.Modules
+namespace ExactCategoriesProjectiveInjective.Modules
 
 universe u
 
@@ -1150,4 +1150,4 @@ theorem split_end_indecProj_decomp {k : Type u} [Field k] [Algebra k A]
 
 end ProjectiveCovers
 
-end ResolvingPIC.Modules
+end ExactCategoriesProjectiveInjective.Modules

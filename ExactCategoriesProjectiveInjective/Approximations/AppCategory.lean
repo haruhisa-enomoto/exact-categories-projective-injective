@@ -8,8 +8,8 @@ public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.HopkinsLevitzki
-public import ResolvingPIC.Modules.RadicalAndCover
-public import ResolvingPIC.Statement
+public import ExactCategoriesProjectiveInjective.Modules.RadicalAndCover
+public import ExactCategoriesProjectiveInjective.Statement
 public import TauCeti.Algebra.Category.FGModuleCat.Approximation.Special
 public import TauCeti.Algebra.Category.FGModuleCat.Ext.Comparison
 public import TauCeti.CategoryTheory.Exact.Abelian
@@ -40,7 +40,7 @@ This file constructs:
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Abelian TauCeti TauCeti.ExactStructure
 open scoped ZeroObject
 
-namespace ResolvingPIC.Approximations
+namespace ExactCategoriesProjectiveInjective.Approximations
 
 universe u v w
 
@@ -224,7 +224,7 @@ end MapExt1
 
 section AppCat
 
-open ResolvingPIC.Statement ResolvingPIC.Modules
+open ExactCategoriesProjectiveInjective.Statement ExactCategoriesProjectiveInjective.Modules
 
 /-- In `ShortComplex C` (for an abelian category `C`), a short complex of short complexes is
 short exact iff its three evaluations `π₁, π₂, π₃` are short exact in `C`. -/
@@ -783,4 +783,4 @@ theorem appTgt_mapExt1_bijective (hRes : Statement.IsResolving 𝒳) :
 
 end AppCat
 
-end ResolvingPIC.Approximations
+end ExactCategoriesProjectiveInjective.Approximations

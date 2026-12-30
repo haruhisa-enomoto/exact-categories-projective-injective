@@ -121,7 +121,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "resolving_pic",
+ "name": "exact_categories_projective_injective",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }

@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
-public import ResolvingPIC.Bimodule.ProjectiveTrace
+public import ExactCategoriesProjectiveInjective.Bimodule.ProjectiveTrace
 
 /-!
 # Stable invariance of the bimodule trace difference
@@ -19,11 +19,11 @@ This file proves that for a split finite-dimensional `k`-algebra `Γ` over any f
 @[expose] public section
 
 open scoped TensorProduct Matrix
-open scoped ResolvingPIC.Bimodule.BalancedTensorBimod
+open scoped ExactCategoriesProjectiveInjective.Bimodule.BalancedTensorBimod
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
-open ResolvingPIC.Statement
+open ExactCategoriesProjectiveInjective.Statement
 
 universe u
 
@@ -1687,4 +1687,4 @@ theorem SplitData.trace_sub_eq_of_isStablyIso [Module.Finite k Γ] (D : SplitDat
 
 end StableInvariance
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule

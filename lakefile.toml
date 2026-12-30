@@ -1,5 +1,5 @@
-name = "resolving_pic"
-defaultTargets = ["ResolvingPIC"]
+name = "exact_categories_projective_injective"
+defaultTargets = ["ExactCategoriesProjectiveInjective"]
 
 [[require]]
 name = "TauCeti"
@@ -11,8 +11,8 @@ git = "https://github.com/leanprover-community/mathlib4"
 rev = "92ac5b105c40dbce136526a6fc8256d5ea58f558"
 
 [[lean_lib]]
-name = "ResolvingPIC"
-globs = ["ResolvingPIC", "ResolvingPIC.*"]
+name = "ExactCategoriesProjectiveInjective"
+globs = ["ExactCategoriesProjectiveInjective", "ExactCategoriesProjectiveInjective.*"]
 leanOptions.autoImplicit = false
 leanOptions.relaxedAutoImplicit = false
 

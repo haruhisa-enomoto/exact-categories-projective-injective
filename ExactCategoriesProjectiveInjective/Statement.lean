@@ -44,18 +44,18 @@ characteristic), using Mathlib definitions only.
 
 ## Main statements
 
-* `ResolvingPIC.Statement.MainExactSplit` & `ResolvingPIC.Statement.MainExactAlgClosed`:
+* `ExactCategoriesProjectiveInjective.Statement.MainExactSplit` & `ExactCategoriesProjectiveInjective.Statement.MainExactAlgClosed`:
   Theorem A and Corollary B (`K₀(ℰ) ≅ ℤ^{|P|}`, existence of an injective cogenerator, and
   `# ind 𝒫(ℰ) = rank K₀(ℰ) = # ind ℐ(ℰ)`) over every field under splitness and unconditionally
   over every algebraically closed field.
-* `ResolvingPIC.Statement.ResolvingPICSplit` & `ResolvingPIC.Statement.ResolvingPICAlgClosed`:
+* `ExactCategoriesProjectiveInjective.Statement.ExactCategoriesProjectiveInjectiveSplit` & `ExactCategoriesProjectiveInjective.Statement.ExactCategoriesProjectiveInjectiveAlgClosed`:
   Theorem 5.14 and Corollary 5.18 for contravariantly finite resolving subcategories of `mod Λ`.
-* `ResolvingPIC.Statement.AuslanderSmaloSplit` & `ResolvingPIC.Statement.AuslanderSmaloAlgClosed`:
+* `ExactCategoriesProjectiveInjective.Statement.AuslanderSmaloSplit` & `ExactCategoriesProjectiveInjective.Statement.AuslanderSmaloAlgClosed`:
   Theorem C (Auslander–Smalø equality) for functorially finite extension- and summand-closed
   subcategories of `mod Λ`.
-* `ResolvingPIC.Statement.DualizingCharacterizations`:
+* `ExactCategoriesProjectiveInjective.Statement.DualizingCharacterizations`:
   Theorem 2.4 (six equivalent characterizations of dualizing `k`-varieties over every field).
-* `ResolvingPIC.Statement.BimoduleTraceTheorem`:
+* `ExactCategoriesProjectiveInjective.Statement.BimoduleTraceTheorem`:
   Theorem 5.1 strengthened to arbitrary characteristic: equal left and right projective traces
   for stably idempotent biprojective bimodules over any split finite-dimensional algebra.
 -/
@@ -65,7 +65,7 @@ characteristic), using Mathlib definitions only.
 open CategoryTheory CategoryTheory.Limits Opposite
 open scoped TensorProduct ZeroObject
 
-namespace ResolvingPIC.Statement
+namespace ExactCategoriesProjectiveInjective.Statement
 
 universe u v
 
@@ -788,12 +788,12 @@ def MainExactAlgClosed : Prop :=
       Nat.card (IndClasses E.IsInjective) = n ∧
       Nonempty (ExactK0 E ≃+ (Fin n → ℤ))
 
-/-- **Resolving PIC (all fields, split version).**
+/-- **Resolving subcategory counting (all fields, split version).**
 Over any field `k`, let `Λ` be a split finite-dimensional `k`-algebra and `𝒳 ⊆ mod Λ` a
 contravariantly finite resolving subcategory. If every indecomposable `Ext`-injective of `𝒳`
 has split endomorphism ring, then `𝒳` has an injective cogenerator, `# ind ℐ(𝒳) = |Λ|`, and
 `K₀(𝒳) ≅ ℤ^{|Λ|}`. -/
-def ResolvingPICSplit : Prop :=
+def ExactCategoriesProjectiveInjectiveSplit : Prop :=
   ∀ (k : Type u) [Field k]
     (Λ : Type u) [Ring Λ] [Algebra k Λ] [Module.Finite k Λ]
     (𝒳 : ObjectProperty (RightMod Λ)),
@@ -813,8 +813,8 @@ def ResolvingPICSplit : Prop :=
       Nat.card (SubcatIndClasses (IsSubcatInjective 𝒳)) = n ∧
       Nonempty (SubcatExactK0 𝒳 ≃+ (Fin n → ℤ))
 
-/-- **Resolving PIC (all algebraically closed fields, arbitrary characteristic).** -/
-def ResolvingPICAlgClosed : Prop :=
+/-- **Resolving subcategory counting (all algebraically closed fields, arbitrary characteristic).** -/
+def ExactCategoriesProjectiveInjectiveAlgClosed : Prop :=
   ∀ (k : Type u) [Field k] [IsAlgClosed k]
     (Λ : Type u) [Ring Λ] [Algebra k Λ] [Module.Finite k Λ]
     (𝒳 : ObjectProperty (RightMod Λ)),
@@ -934,4 +934,4 @@ def BimoduleTraceTheorem : Prop :=
       LinearMap.trace ℤ (PropSplitK0 (isRightProj Γ)) Φr =
         LinearMap.trace ℤ (PropSplitK0 (isLeftProj Γ)) Φl
 
-end ResolvingPIC.Statement
+end ExactCategoriesProjectiveInjective.Statement

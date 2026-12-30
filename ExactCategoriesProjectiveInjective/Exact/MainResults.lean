@@ -1,7 +1,7 @@
 module
 
-public import ResolvingPIC.Exact.Dualizing
-public import ResolvingPIC.Reduction.BimoduleReduction
+public import ExactCategoriesProjectiveInjective.Exact.Dualizing
+public import ExactCategoriesProjectiveInjective.Reduction.BimoduleReduction
 
 /-!
 # Main Theorems: Theorem A, Corollary B, Theorem 5.14 / Corollary 5.18, and Theorem C
@@ -11,21 +11,21 @@ projective–injective counting for exact categories with a projective generator
 all-characteristic split form (every field under splitness, hence every algebraically closed
 field in arbitrary characteristic):
 
-* `ResolvingPIC.Exact.mainExactSplit : Statement.MainExactSplit`
-* `ResolvingPIC.Exact.mainExactAlgClosed : Statement.MainExactAlgClosed`
-* `ResolvingPIC.Exact.resolvingPICSplit : Statement.ResolvingPICSplit`
-* `ResolvingPIC.Exact.resolvingPICAlgClosed : Statement.ResolvingPICAlgClosed`
-* `ResolvingPIC.Exact.auslanderSmaloSplit : Statement.AuslanderSmaloSplit`
-* `ResolvingPIC.Exact.auslanderSmaloAlgClosed : Statement.AuslanderSmaloAlgClosed`
+* `ExactCategoriesProjectiveInjective.Exact.mainExactSplit : Statement.MainExactSplit`
+* `ExactCategoriesProjectiveInjective.Exact.mainExactAlgClosed : Statement.MainExactAlgClosed`
+* `ExactCategoriesProjectiveInjective.Exact.resolvingCountingSplit : Statement.ExactCategoriesProjectiveInjectiveSplit`
+* `ExactCategoriesProjectiveInjective.Exact.resolvingCountingAlgClosed : Statement.ExactCategoriesProjectiveInjectiveAlgClosed`
+* `ExactCategoriesProjectiveInjective.Exact.auslanderSmaloSplit : Statement.AuslanderSmaloSplit`
+* `ExactCategoriesProjectiveInjective.Exact.auslanderSmaloAlgClosed : Statement.AuslanderSmaloAlgClosed`
 -/
 
 @[expose] public section
 
 open CategoryTheory CategoryTheory.Limits Opposite
-open ResolvingPIC.Statement ResolvingPIC.Modules ResolvingPIC.Bimodule ResolvingPIC.Reduction
+open ExactCategoriesProjectiveInjective.Statement ExactCategoriesProjectiveInjective.Modules ExactCategoriesProjectiveInjective.Bimodule ExactCategoriesProjectiveInjective.Reduction
 open scoped ZeroObject
 
-namespace ResolvingPIC.Exact
+namespace ExactCategoriesProjectiveInjective.Exact
 
 universe u v
 
@@ -356,7 +356,7 @@ end Helpers
 /-! ### 2. Theorem A & Corollary B (`MainExactSplit` and `MainExactAlgClosed`) -/
 
 /-- First half of Theorem A: produces the injective cogenerator `I`, finiteness & count of
-`ind 𝒫(E)`, and `ExactK0 E ≃+ (Fin n → ℤ)` via the Morita embedding and `resolvingPICSplit_main`. -/
+`ind 𝒫(E)`, and `ExactK0 E ≃+ (Fin n → ℤ)` via the Morita embedding and `resolvingCountingSplit_main`. -/
 private theorem mainExactSplit_firstHalf
     (k : Type u) [Field k]
     (C : Type v) [Category.{u} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
@@ -419,7 +419,7 @@ private theorem mainExactSplit_firstHalf
       (isSplitEnd_moritaFunctor_iff (k := k) E hGen X).mp (hSplitInj X hX_inj hX_ind)
     exact isSplitEnd_of_iso eX.symm hSplitFX
   obtain ⟨⟨Imod, hImod_inj, hImod_cogen, _⟩, _, ⟨eK0𝒳⟩⟩ :=
-    resolvingPICSplit_main hSplitEndP D 𝒳 hRes hCF hSplitInj𝒳
+    resolvingCountingSplit_main hSplitEndP D 𝒳 hRes hCF hSplitInj𝒳
   -- 1. Transport `Imod` back along `eqv.inverse` to an injective cogenerator `I : C`.
   have hImem : 𝒳 Imod := hImod_inj.1
   let I : C := eqv.inverse.obj ⟨Imod, hImem⟩
@@ -794,10 +794,10 @@ theorem mainExactAlgClosed : Statement.MainExactAlgClosed.{u, v} := by
     (fun Q _ hInd => isSplitEnd_of_isAlgClosed Q hInd)
     (fun J _ hInd => isSplitEnd_of_isAlgClosed J hInd)
 
-/-! ### 3. Resolving PIC (`ResolvingPICSplit` and `ResolvingPICAlgClosed`) -/
+/-! ### 3. Resolving subcategory counting (`ExactCategoriesProjectiveInjectiveSplit` and `ExactCategoriesProjectiveInjectiveAlgClosed`) -/
 
-/-- **Theorem 5.14 & Corollary 5.18 (all fields, split version)**: `Statement.ResolvingPICSplit`. -/
-theorem resolvingPICSplit : Statement.ResolvingPICSplit.{u} := by
+/-- **Theorem 5.14 & Corollary 5.18 (all fields, split version)**: `Statement.ExactCategoriesProjectiveInjectiveSplit`. -/
+theorem resolvingCountingSplit : Statement.ExactCategoriesProjectiveInjectiveSplit.{u} := by
   intro k _ Λ _ _ _ 𝒳 hsplit hRes hCF hSplitInj
   have : Module.Finite k Λᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := Λ))
   let : IsNoetherianRing Λᵐᵒᵖ := IsNoetherianRing.of_finite k Λᵐᵒᵖ
@@ -884,13 +884,13 @@ theorem resolvingPICSplit : Statement.ResolvingPICSplit.{u} := by
     (inAdd_fullSubcategory_iff I I').mp hI'_inAdd, Z.property⟩
 
 /-- **Theorem 5.14 & Corollary 5.18 (all algebraically closed fields, arbitrary char)**:
-`Statement.ResolvingPICAlgClosed`. -/
-theorem resolvingPICAlgClosed : Statement.ResolvingPICAlgClosed.{u} := by
+`Statement.ExactCategoriesProjectiveInjectiveAlgClosed`. -/
+theorem resolvingCountingAlgClosed : Statement.ExactCategoriesProjectiveInjectiveAlgClosed.{u} := by
   intro k _ _ Λ _ _ _ 𝒳 hRes hCF
   have : Module.Finite k Λᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := Λ))
   let : IsNoetherianRing Λᵐᵒᵖ := IsNoetherianRing.of_finite k Λᵐᵒᵖ
   have : ∀ X Y : RightMod Λ, Module.Finite k (X ⟶ Y) := module_finite_hom_rightMod (k := k)
-  exact resolvingPICSplit k Λ 𝒳 (isSplitAlgebra_of_isAlgClosed k Λ) hRes hCF
+  exact resolvingCountingSplit k Λ 𝒳 (isSplitAlgebra_of_isAlgClosed k Λ) hRes hCF
     (fun J _ hInd => isSplitEnd_of_isAlgClosed J hInd)
 
 /-! ### 4. Theorem C: Auslander–Smalø equality (`AuslanderSmaloSplit` and `AuslanderSmaloAlgClosed`) -/
@@ -1061,4 +1061,4 @@ theorem auslanderSmaloAlgClosed : Statement.AuslanderSmaloAlgClosed.{u} := by
     (fun Q _ hInd => isSplitEnd_of_isAlgClosed Q hInd)
     (fun J _ hInd => isSplitEnd_of_isAlgClosed J hInd)
 
-end ResolvingPIC.Exact
+end ExactCategoriesProjectiveInjective.Exact

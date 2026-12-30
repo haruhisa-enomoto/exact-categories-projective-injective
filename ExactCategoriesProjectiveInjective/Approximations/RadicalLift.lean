@@ -5,9 +5,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.RingTheory.HopkinsLevitzki
-public import ResolvingPIC.Approximations.AppCategory
-public import ResolvingPIC.Approximations.RadicalCriteria
-public import ResolvingPIC.Modules.RadicalAndCover
+public import ExactCategoriesProjectiveInjective.Approximations.AppCategory
+public import ExactCategoriesProjectiveInjective.Approximations.RadicalCriteria
+public import ExactCategoriesProjectiveInjective.Modules.RadicalAndCover
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.CategoryTheory.Exact.Bicartesian
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Basic
@@ -28,10 +28,10 @@ This file proves:
 @[expose] public section
 
 open CategoryTheory CategoryTheory.Limits TauCeti TauCeti.ExactStructure
-open ResolvingPIC.Modules
+open ExactCategoriesProjectiveInjective.Modules
 open scoped ZeroObject
 
-namespace ResolvingPIC.Approximations
+namespace ExactCategoriesProjectiveInjective.Approximations
 
 universe u v w
 
@@ -1890,4 +1890,4 @@ theorem exists_exact_lift_prescribed
 
 end Theorem32
 
-end ResolvingPIC.Approximations
+end ExactCategoriesProjectiveInjective.Approximations

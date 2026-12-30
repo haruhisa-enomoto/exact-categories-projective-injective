@@ -1,11 +1,11 @@
 /-
-Copyright (c) 2026 Resolving PIC formalization contributors.
+Copyright (c) 2026 Resolving subcategory counting formalization contributors.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
 public import Mathlib.Data.Nat.Choose.Dvd
-public import ResolvingPIC.Bimodule.TensorPower
+public import ExactCategoriesProjectiveInjective.Bimodule.TensorPower
 
 /-!
 # Powered closing lemma, stable invariance, and the all-characteristic character formula
@@ -28,12 +28,12 @@ to a field `k` of characteristic `p`:
 
 @[expose] public section
 
-open scoped TensorProduct Matrix ResolvingPIC.Bimodule.BalancedTensorBimod
+open scoped TensorProduct Matrix ExactCategoriesProjectiveInjective.Bimodule.BalancedTensorBimod
 open MulOpposite
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
-open ResolvingPIC.Statement
+open ExactCategoriesProjectiveInjective.Statement
 
 universe u
 
@@ -2973,4 +2973,4 @@ theorem powered_char_formula [CharP k p] (red : PrimePowerReduction p r O k)
 
 end PoweredStableInvariance
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule

@@ -1,7 +1,7 @@
 module
 
-public import ResolvingPIC.Statement
-public import ResolvingPIC.MainTheorems
+public import ExactCategoriesProjectiveInjective.Statement
+public import ExactCategoriesProjectiveInjective.MainTheorems
 
 /-!
 # Grothendieck groups and projective–injective counting
@@ -10,7 +10,7 @@ Root umbrella module for the all-field split (and all-characteristic algebraical
 formalization of *Grothendieck groups and projective–injective counting for exact categories
 with a projective generator*.
 
-`ResolvingPIC.Statement` contains the Mathlib-only statements; `ResolvingPIC.MainTheorems`
+`ExactCategoriesProjectiveInjective.Statement` contains the Mathlib-only statements; `ExactCategoriesProjectiveInjective.MainTheorems`
 re-exports the proofs of all eight headline theorems.
 -/
 

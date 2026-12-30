@@ -35,7 +35,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     report = args.output / "AxiomAuditFull.lean"
     queries = "\n".join(line for line in source.read_text().splitlines() if line.startswith("#print axioms"))
-    report.write_text("import ResolvingPIC\nimport Solution\n\n" + queries + "\n")
+    report.write_text("import ExactCategoriesProjectiveInjective\nimport Solution\n\n" + queries + "\n")
     path = report.resolve()
     command = ["lake", "env", "lean", "-j1", "-M14000",
                str(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path)]

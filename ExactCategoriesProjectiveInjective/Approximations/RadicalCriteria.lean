@@ -5,7 +5,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.RingTheory.HopkinsLevitzki
-public import ResolvingPIC.Modules.RadicalAndCover
+public import ExactCategoriesProjectiveInjective.Modules.RadicalAndCover
 public import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 public import TauCeti.CategoryTheory.Exact.BaseChange
 public import TauCeti.CategoryTheory.Exact.Bicartesian
@@ -30,10 +30,10 @@ This file proves:
 
 @[expose] public section
 
-open CategoryTheory CategoryTheory.Limits TauCeti TauCeti.ExactStructure ResolvingPIC.Modules
+open CategoryTheory CategoryTheory.Limits TauCeti TauCeti.ExactStructure ExactCategoriesProjectiveInjective.Modules
 open scoped ZeroObject
 
-namespace ResolvingPIC.Approximations
+namespace ExactCategoriesProjectiveInjective.Approximations
 
 universe u v w
 
@@ -1556,4 +1556,4 @@ theorem exists_natIso_of_restrict_addDProj
 
 end Lemma34
 
-end ResolvingPIC.Approximations
+end ExactCategoriesProjectiveInjective.Approximations

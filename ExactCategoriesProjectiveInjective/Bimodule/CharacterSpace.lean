@@ -3,9 +3,9 @@ module
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Trace
-public import ResolvingPIC.Bimodule.BalancedTensor
-public import ResolvingPIC.Bimodule.ProjectiveTrace
-public import ResolvingPIC.Bimodule.SplitAlgebra
+public import ExactCategoriesProjectiveInjective.Bimodule.BalancedTensor
+public import ExactCategoriesProjectiveInjective.Bimodule.ProjectiveTrace
+public import ExactCategoriesProjectiveInjective.Bimodule.SplitAlgebra
 
 /-!
 # Cyclic forms, ordinary module character spaces, and coordinate transfers
@@ -34,12 +34,12 @@ Section 5 of the resolving PIC paper (working in arbitrary characteristic):
 
 @[expose] public section
 
-open scoped TensorProduct ResolvingPIC.Bimodule.BalancedTensorBimod
+open scoped TensorProduct ExactCategoriesProjectiveInjective.Bimodule.BalancedTensorBimod
 open MulOpposite
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
-open ResolvingPIC.Statement
+open ExactCategoriesProjectiveInjective.Statement
 
 universe u w
 
@@ -231,21 +231,21 @@ section BimodHomOps
 variable {k : Type u} [Field k] {Γ : Type u} [Ring Γ] [Algebra k Γ]
 
 /-- Composition of bimodule homomorphisms (dot-notation projection on `Statement.BimodHom`). -/
-abbrev _root_.ResolvingPIC.Statement.BimodHom.comp {X Y Z : Type u}
+abbrev _root_.ExactCategoriesProjectiveInjective.Statement.BimodHom.comp {X Y Z : Type u}
     [AddCommGroup X] [AddCommGroup Y] [AddCommGroup Z]
     [Module Γ X] [Module Γᵐᵒᵖ X] [Module Γ Y] [Module Γᵐᵒᵖ Y] [Module Γ Z] [Module Γᵐᵒᵖ Z]
     (g : BimodHom Γ Y Z) (f : BimodHom Γ X Y) : BimodHom Γ X Z :=
-  ResolvingPIC.Bimodule.BimodHom.comp g f
+  ExactCategoriesProjectiveInjective.Bimodule.BimodHom.comp g f
 
 /-- Underlying `k`-linear map of a `BimodHom` (dot-notation projection on `Statement.BimodHom`). -/
-abbrev _root_.ResolvingPIC.Statement.BimodHom.toLinearMap {X Y : Type u}
+abbrev _root_.ExactCategoriesProjectiveInjective.Statement.BimodHom.toLinearMap {X Y : Type u}
     [AddCommGroup X] [AddCommGroup Y]
     [Module k X] [Module k Y] [Module Γ X] [Module Γᵐᵒᵖ X] [Module Γ Y] [Module Γᵐᵒᵖ Y]
     [IsScalarTower k Γ X] [IsScalarTower k Γ Y] (f : BimodHom Γ X Y) : X →ₗ[k] Y :=
-  ResolvingPIC.Bimodule.BimodHom.toLinearMap (k := k) f
+  ExactCategoriesProjectiveInjective.Bimodule.BimodHom.toLinearMap (k := k) f
 
 /-- Addition of `BimodHom`s. -/
-def _root_.ResolvingPIC.Statement.BimodHom.add {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
+def _root_.ExactCategoriesProjectiveInjective.Statement.BimodHom.add {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
     [Module Γ X] [Module Γᵐᵒᵖ X] [Module Γ Y] [Module Γᵐᵒᵖ Y]
     (f g : BimodHom Γ X Y) : BimodHom Γ X Y where
   toFun x := f.toFun x + g.toFun x
@@ -254,7 +254,7 @@ def _root_.ResolvingPIC.Statement.BimodHom.add {X Y : Type u} [AddCommGroup X] [
   map_smul_right' r x := by rw [f.map_smul_right', g.map_smul_right', smul_add]
 
 /-- Negation of a `BimodHom`. -/
-def _root_.ResolvingPIC.Statement.BimodHom.neg {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
+def _root_.ExactCategoriesProjectiveInjective.Statement.BimodHom.neg {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
     [Module Γ X] [Module Γᵐᵒᵖ X] [Module Γ Y] [Module Γᵐᵒᵖ Y]
     (f : BimodHom Γ X Y) : BimodHom Γ X Y where
   toFun x := -f.toFun x
@@ -263,7 +263,7 @@ def _root_.ResolvingPIC.Statement.BimodHom.neg {X Y : Type u} [AddCommGroup X] [
   map_smul_right' r x := by rw [f.map_smul_right', smul_neg]
 
 /-- Subtraction of `BimodHom`s. -/
-def _root_.ResolvingPIC.Statement.BimodHom.sub {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
+def _root_.ExactCategoriesProjectiveInjective.Statement.BimodHom.sub {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
     [Module Γ X] [Module Γᵐᵒᵖ X] [Module Γ Y] [Module Γᵐᵒᵖ Y]
     (f g : BimodHom Γ X Y) : BimodHom Γ X Y where
   toFun x := f.toFun x - g.toFun x
@@ -272,7 +272,7 @@ def _root_.ResolvingPIC.Statement.BimodHom.sub {X Y : Type u} [AddCommGroup X] [
   map_smul_right' r x := by rw [f.map_smul_right', g.map_smul_right', smul_sub]
 
 /-- Scalar multiplication of a `BimodHom` by `c : k`. -/
-def _root_.ResolvingPIC.Statement.BimodHom.smul {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
+def _root_.ExactCategoriesProjectiveInjective.Statement.BimodHom.smul {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
     [Module k X] [Module k Y] [Module Γ X] [Module Γᵐᵒᵖ X] [Module Γ Y] [Module Γᵐᵒᵖ Y]
     [IsScalarTower k Γ Y] [IsScalarTower k Γᵐᵒᵖ Y]
     (c : k) (f : BimodHom Γ X Y) : BimodHom Γ X Y where
@@ -286,7 +286,7 @@ def _root_.ResolvingPIC.Statement.BimodHom.smul {X Y : Type u} [AddCommGroup X] 
       ← algebraMap_smul Γᵐᵒᵖ c (r • f.toFun x), smul_smul, smul_smul, Algebra.commutes]
 
 /-- Zero `BimodHom`. -/
-def _root_.ResolvingPIC.Statement.BimodHom.zero {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
+def _root_.ExactCategoriesProjectiveInjective.Statement.BimodHom.zero {X Y : Type u} [AddCommGroup X] [AddCommGroup Y]
     [Module Γ X] [Module Γᵐᵒᵖ X] [Module Γ Y] [Module Γᵐᵒᵖ Y] : BimodHom Γ X Y where
   toFun _ := 0
   map_add' _ _ := (add_zero 0).symm
@@ -4721,4 +4721,4 @@ theorem trace_leftMatrix_eq_rightMatrix_of_charZero [CharZero k] (D : SplitData 
 
 end OrdinaryTraceFormula
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule

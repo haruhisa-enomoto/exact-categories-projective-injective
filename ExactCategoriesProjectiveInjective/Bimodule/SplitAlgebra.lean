@@ -8,8 +8,8 @@ public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.Jacobson.Artinian
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Finite
-public import ResolvingPIC.Bimodule.BalancedTensor
-public import ResolvingPIC.Statement
+public import ExactCategoriesProjectiveInjective.Bimodule.BalancedTensor
+public import ExactCategoriesProjectiveInjective.Statement
 public import TauCeti.RingTheory.Idempotents.Semiperfect
 public import TauCeti.RingTheory.Jacobson.BaseChange
 public import TauCeti.RingTheory.Jacobson.MulOpposite
@@ -21,7 +21,7 @@ public import TauCeti.RingTheory.SimpleModule.Basic
 # Split finite-dimensional algebras, primitive idempotents, and simple modules
 
 Over an arbitrary field `k`, a finite-dimensional `k`-algebra `Γ` is split
-(`ResolvingPIC.Statement.IsSplitAlgebra k Γ`) when every simple right `Γ`-module has
+(`ExactCategoriesProjectiveInjective.Statement.IsSplitAlgebra k Γ`) when every simple right `Γ`-module has
 endomorphism ring `k`. This file develops the split Wedderburn data `SplitData k Γ`:
 
 1. Over an algebraically closed field, every finite-dimensional algebra is split.
@@ -42,9 +42,9 @@ endomorphism ring `k`. This file develops the split Wedderburn data `SplitData k
 open scoped TensorProduct
 open CategoryTheory MulOpposite
 
-namespace ResolvingPIC.Bimodule
+namespace ExactCategoriesProjectiveInjective.Bimodule
 
-open ResolvingPIC.Statement
+open ExactCategoriesProjectiveInjective.Statement
 
 universe u w
 
@@ -1350,4 +1350,4 @@ theorem trace_rightMul_eq_sum_finrank_rightPeirce (D : SplitData k Γ)
 
 end SimpleModules
 
-end ResolvingPIC.Bimodule
+end ExactCategoriesProjectiveInjective.Bimodule
