@@ -3543,6 +3543,7 @@ structure ContractionData [IsArtinianRing Λᵐᵒᵖ] (D : SplitData k Λ)
     {𝒳 : ObjectProperty (RightMod Λ)} (hRes : IsResolving 𝒳) (E : ExactApproxData k Λ 𝒳) where
   ε : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
       BimodHom (End N) (BimodOfFunctor N E.XX) (End N)
+  hε : ∀ b, ε.toFun b = End.of (b.val ≫ E.α.app _)
   εL : let N := FGModuleCat.of Λᵐᵒᵖ Λᵐᵒᵖ ⊞ E.injCogen
        letI := BalancedTensor.leftModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
        letI := BalancedTensor.rightModule k (End N) (BimodOfFunctor N E.XX) (BimodOfFunctor N E.XX)
@@ -3935,7 +3936,7 @@ theorem prop_contractions [IsArtinianRing Λᵐᵒᵖ] (D : SplitData k Λ)
         dR sFR rFR hretR)
       eBBHom eBBInv eBBk.left_inv eBBk.right_inv
   exact ⟨{
-    ε := ε, εL := εL, εR := εR, hεL := hεL, hεR := hεR
+    ε := ε, hε := fun _ => rfl, εL := εL, εR := εR, hεL := hεL, hεR := hεR
     secL := secL, secR := secR
     hεL_sec := fun b => by
       change εL_on_XX2.toFun (eBBk (eBBk.symm (secL_XX2.toFun b))) = b

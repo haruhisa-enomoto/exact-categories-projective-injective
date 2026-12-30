@@ -43,12 +43,12 @@ Over any field `k`, for a split finite-dimensional `k`-algebra `Λ` and a contra
 resolving subcategory `𝒳 ⊆ mod Λ` whose indecomposable `Ext`-injectives have split endomorphism
 rings, `𝒳` admits an injective cogenerator, `# ind ℐ(𝒳) = |Λ|`, and `K₀(𝒳) ≅ ℤ^{|Λ|}`. -/
 theorem ExactCategoriesProjectiveInjective.Challenge.resolvingCountingSplit :
-    ExactCategoriesProjectiveInjective.Statement.ExactCategoriesProjectiveInjectiveSplit.{u} := by
+    ExactCategoriesProjectiveInjective.Statement.ResolvingCountingSplit.{u} := by
   sorry
 
 /-- **Resolving subcategory counting (all algebraically closed fields, arbitrary characteristic).** -/
 theorem ExactCategoriesProjectiveInjective.Challenge.resolvingCountingAlgClosed :
-    ExactCategoriesProjectiveInjective.Statement.ExactCategoriesProjectiveInjectiveAlgClosed.{u} := by
+    ExactCategoriesProjectiveInjective.Statement.ResolvingCountingAlgClosed.{u} := by
   sorry
 
 /-- **Theorem C (Auslander–Smalø equality, all fields, split version).** -/

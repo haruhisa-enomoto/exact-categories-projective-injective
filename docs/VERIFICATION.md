@@ -2,7 +2,7 @@
 
 ## What is compared
 
-[Challenge.lean](../Challenge.lean) imports Mathlib only (36 Mathlib modules, 995 lines). It contains all definitions used by the nine headline statements and one `sorry` per statement. [ExactCategoriesProjectiveInjective/Statement.lean](../ExactCategoriesProjectiveInjective/Statement.lean) is the canonical statement source (verified byte-for-byte in sync by `scripts/generate_challenge.py --check`). [Solution.lean](../Solution.lean) imports `ExactCategoriesProjectiveInjective` without importing `Challenge` and proves all nine targets.
+[Challenge.lean](../Challenge.lean) imports Mathlib only (33 Mathlib modules, 997 lines). It contains all definitions used by the nine headline statements and one `sorry` per statement. [ExactCategoriesProjectiveInjective/Statement.lean](../ExactCategoriesProjectiveInjective/Statement.lean) is the canonical statement source (verified byte-for-byte in sync by `scripts/generate_challenge.py --check`). [Solution.lean](../Solution.lean) imports `ExactCategoriesProjectiveInjective` without importing `Challenge` and proves all nine targets.
 
 | Name in `ExactCategoriesProjectiveInjective.Challenge` | Content |
 | --- | --- |

@@ -11,7 +11,7 @@ formalization of *Grothendieck groups and projective–injective counting for ex
 with a projective generator*.
 
 `ExactCategoriesProjectiveInjective.Statement` contains the Mathlib-only statements; `ExactCategoriesProjectiveInjective.MainTheorems`
-re-exports the proofs of all eight headline theorems.
+re-exports the proofs of all nine headline theorems.
 -/
 
 @[expose] public section

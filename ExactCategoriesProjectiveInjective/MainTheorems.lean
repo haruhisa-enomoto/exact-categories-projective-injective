@@ -42,11 +42,11 @@ theorem mainExactOneSidedSplit : Statement.MainExactOneSidedSplit.{u, v} :=
   Exact.mainExactOneSidedSplit
 
 /-- **Resolving subcategory counting (all fields, split version).** -/
-theorem resolvingCountingSplit : Statement.ExactCategoriesProjectiveInjectiveSplit.{u} :=
+theorem resolvingCountingSplit : Statement.ResolvingCountingSplit.{u} :=
   Exact.resolvingCountingSplit
 
 /-- **Resolving subcategory counting (all algebraically closed fields, arbitrary characteristic).** -/
-theorem resolvingCountingAlgClosed : Statement.ExactCategoriesProjectiveInjectiveAlgClosed.{u} :=
+theorem resolvingCountingAlgClosed : Statement.ResolvingCountingAlgClosed.{u} :=
   Exact.resolvingCountingAlgClosed
 
 /-- **Theorem C (Auslander–Smalø equality, all fields, split version).** -/

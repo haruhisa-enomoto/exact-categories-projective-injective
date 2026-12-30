@@ -13,8 +13,8 @@ field in arbitrary characteristic):
 
 * `ExactCategoriesProjectiveInjective.Exact.mainExactSplit : Statement.MainExactSplit`
 * `ExactCategoriesProjectiveInjective.Exact.mainExactAlgClosed : Statement.MainExactAlgClosed`
-* `ExactCategoriesProjectiveInjective.Exact.resolvingCountingSplit : Statement.ExactCategoriesProjectiveInjectiveSplit`
-* `ExactCategoriesProjectiveInjective.Exact.resolvingCountingAlgClosed : Statement.ExactCategoriesProjectiveInjectiveAlgClosed`
+* `ExactCategoriesProjectiveInjective.Exact.resolvingCountingSplit : Statement.ResolvingCountingSplit`
+* `ExactCategoriesProjectiveInjective.Exact.resolvingCountingAlgClosed : Statement.ResolvingCountingAlgClosed`
 * `ExactCategoriesProjectiveInjective.Exact.auslanderSmaloSplit : Statement.AuslanderSmaloSplit`
 * `ExactCategoriesProjectiveInjective.Exact.auslanderSmaloAlgClosed : Statement.AuslanderSmaloAlgClosed`
 -/
@@ -794,10 +794,10 @@ theorem mainExactAlgClosed : Statement.MainExactAlgClosed.{u, v} := by
     (fun Q _ hInd => isSplitEnd_of_isAlgClosed Q hInd)
     (fun J _ hInd => isSplitEnd_of_isAlgClosed J hInd)
 
-/-! ### 3. Resolving subcategory counting (`ExactCategoriesProjectiveInjectiveSplit` and `ExactCategoriesProjectiveInjectiveAlgClosed`) -/
+/-! ### 3. Resolving subcategory counting (`ResolvingCountingSplit` and `ResolvingCountingAlgClosed`) -/
 
-/-- **Theorem 5.14 & Corollary 5.18 (all fields, split version)**: `Statement.ExactCategoriesProjectiveInjectiveSplit`. -/
-theorem resolvingCountingSplit : Statement.ExactCategoriesProjectiveInjectiveSplit.{u} := by
+/-- **Theorem 5.14 & Corollary 5.18 (all fields, split version)**: `Statement.ResolvingCountingSplit`. -/
+theorem resolvingCountingSplit : Statement.ResolvingCountingSplit.{u} := by
   intro k _ Λ _ _ _ 𝒳 hsplit hRes hCF hSplitInj
   have : Module.Finite k Λᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := Λ))
   let : IsNoetherianRing Λᵐᵒᵖ := IsNoetherianRing.of_finite k Λᵐᵒᵖ
@@ -884,8 +884,8 @@ theorem resolvingCountingSplit : Statement.ExactCategoriesProjectiveInjectiveSpl
     (inAdd_fullSubcategory_iff I I').mp hI'_inAdd, Z.property⟩
 
 /-- **Theorem 5.14 & Corollary 5.18 (all algebraically closed fields, arbitrary char)**:
-`Statement.ExactCategoriesProjectiveInjectiveAlgClosed`. -/
-theorem resolvingCountingAlgClosed : Statement.ExactCategoriesProjectiveInjectiveAlgClosed.{u} := by
+`Statement.ResolvingCountingAlgClosed`. -/
+theorem resolvingCountingAlgClosed : Statement.ResolvingCountingAlgClosed.{u} := by
   intro k _ _ Λ _ _ _ 𝒳 hRes hCF
   have : Module.Finite k Λᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv k (M := Λ))
   let : IsNoetherianRing Λᵐᵒᵖ := IsNoetherianRing.of_finite k Λᵐᵒᵖ

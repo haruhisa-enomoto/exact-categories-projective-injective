@@ -31,7 +31,7 @@ All nine statements live in [Challenge.lean](Challenge.lean) (importing only Mat
 
 ## Proof architecture and reading guide
 
-Start at [ExactCategoriesProjectiveInjective/MainTheorems.lean](ExactCategoriesProjectiveInjective/MainTheorems.lean). The library has 23 modules under `ExactCategoriesProjectiveInjective/` (45,144 physical lines across 26 project files, organized strictly by mathematical topic):
+Start at [ExactCategoriesProjectiveInjective/MainTheorems.lean](ExactCategoriesProjectiveInjective/MainTheorems.lean). The library has 23 modules under `ExactCategoriesProjectiveInjective/` (45,149 physical lines across 26 project files, organized strictly by mathematical topic):
 
 | Area | Modules | Mathematical content |
 | --- | --- | --- |

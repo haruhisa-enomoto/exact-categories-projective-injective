@@ -11,7 +11,7 @@ public import ExactCategoriesProjectiveInjective.Bimodule.SplitAlgebra
 # Cyclic forms, ordinary module character spaces, and coordinate transfers
 
 Over a finite-dimensional `k`-algebra `Γ`, this file develops the character-space machinery of
-Section 5 of the resolving PIC paper (working in arbitrary characteristic):
+Section 5 of the paper (working in arbitrary characteristic):
 
 1. Linear algebra trace helpers (`trace_smulRight`, `trace_eq_zero_of_pow_eq_zero`, `trace_dualMap`).
 2. Bimodule tensor functoriality, associativity/unit bimodule equivalences, and stable equivalence

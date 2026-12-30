@@ -18,7 +18,7 @@
 | `scripts/check-lean-sources.py` | Verified 235 Tau Ceti source digests; checked 262 sources and parsed 262 module headers |
 | `scripts/generate_challenge.py --check` | Passed (`Challenge.lean` matches `ExactCategoriesProjectiveInjective/Statement.lean` + 9 stubs) |
 | `scripts/audit_axioms.py` | 9 queried declarations; only `propext`, `Classical.choice`, `Quot.sound` |
-| `scripts/scan_axioms.py` | Covered 260 modules; scanned 5,072 project and 6,938 Tau Ceti declarations; axioms `#[Quot.sound, Classical.choice, propext]`, other `#[]` |
+| `scripts/scan_axioms.py` | Covered 260 modules; scanned 5,073 project and 6,938 Tau Ceti declarations; axioms `#[Quot.sound, Classical.choice, propext]`, other `#[]` |
 
 ## Independent comparator and kernel replay (`./scripts/verify-comparator.sh`)
 
@@ -26,20 +26,20 @@ Exported 42 targets covering the 9 theorems in `comparator.json`, allowed axioms
 
 | Step | Verdict | Elapsed |
 | --- | --- | ---: |
-| Lake build | Passed | 2.4 s |
-| Challenge export | Passed | 13.7 s |
-| Solution export | Passed | 65.4 s |
-| Direct Mathlib-only `Challenge.lean` build & export | Byte-identical to Lake challenge export | 8.2 s |
-| `lake comparator` (statement match, axioms, Lean default kernel) | `Lean default kernel accepts the solution` / `Your solution is okay!` | 208.5 s |
-| `con-ron --jobs=2 --verified` (Bubblewrap sandbox) | `con-ron: accepted 48449 declarations (--verified)` | 43.4 s |
-| `NanoDa` (4 threads, Bubblewrap sandbox, advisory) | `NanoDa accepted the solution export.` | 49.3 s |
+| Lake build | Passed | 1.6 s |
+| Challenge export | Passed | 4.8 s |
+| Solution export | Passed | 78.5 s |
+| Direct Mathlib-only `Challenge.lean` build & export | Byte-identical to Lake challenge export | 13.8 s |
+| `lake comparator` (statement match, axioms, Lean default kernel) | `Lean default kernel accepts the solution` / `Your solution is okay!` | 338.5 s |
+| `con-ron --jobs=2 --verified` (Bubblewrap sandbox) | `con-ron: accepted 48449 declarations (--verified)` | 71.4 s |
+| `NanoDa` (4 threads, Bubblewrap sandbox, advisory) | `NanoDa accepted the solution export.` | 87.2 s |
 
 ## SHA-256 digests
 
 ```text
-2ed4320116a5607388a2e70eebb19b56bd29f30245fe7b64d50e18da5f68c595  Challenge.lean
-bb821e87bd623b3ef83ee5bba03f079067e9167b92c432f4778868f0acfc9ac2  Solution.lean
+b2545d8f03bc37feb003f485f2e20dcf3919f2d2662705e4ef3ad06432a80ccb  Challenge.lean
+dcc48feaf6a687a83b07d8d5808fec8389f146767fc6197ede9fad0f75047df1  Solution.lean
 bc8b0c8a8c0c38d4a593c70df4ce101ec8752cca028e9986a7128e26b219ae0f  comparator.json
-dd73409f7105e0d68cf415b5624bb05ca35d4bd2f295f5e50c9d0aaf97094e1c  challenge.export
-659dc86ea292182ebb9f5ca80e361af0375e72af838a9fc34a81ad26f2165379  solution.export
+77e9e7fb3f353f852076dc8e6505ea4e502b93fd0be42c1ca69ddea4fab69ddb  challenge.export
+22d16e632d47b77701a90856b821f9bb4204c582f8fdc9ee375c43e7e1a13f26  solution.export
 ```

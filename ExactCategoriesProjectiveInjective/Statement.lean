@@ -48,7 +48,9 @@ characteristic), using Mathlib definitions only.
   Theorem A and Corollary B (`K₀(ℰ) ≅ ℤ^{|P|}`, existence of an injective cogenerator, and
   `# ind 𝒫(ℰ) = rank K₀(ℰ) = # ind ℐ(ℰ)`) over every field under splitness and unconditionally
   over every algebraically closed field.
-* `ExactCategoriesProjectiveInjective.Statement.ExactCategoriesProjectiveInjectiveSplit` & `ExactCategoriesProjectiveInjective.Statement.ExactCategoriesProjectiveInjectiveAlgClosed`:
+* `ExactCategoriesProjectiveInjective.Statement.MainExactOneSidedSplit`:
+  Remark 5.19 (injective cogenerator and finite-rank free `K₀(ℰ)` assuming only `End_ℰ(P)` split).
+* `ExactCategoriesProjectiveInjective.Statement.ResolvingCountingSplit` & `ExactCategoriesProjectiveInjective.Statement.ResolvingCountingAlgClosed`:
   Theorem 5.14 and Corollary 5.18 for contravariantly finite resolving subcategories of `mod Λ`.
 * `ExactCategoriesProjectiveInjective.Statement.AuslanderSmaloSplit` & `ExactCategoriesProjectiveInjective.Statement.AuslanderSmaloAlgClosed`:
   Theorem C (Auslander–Smalø equality) for functorially finite extension- and summand-closed
@@ -726,7 +728,7 @@ noncomputable def PropSplitK0.of {C : Type v} [Category.{u} C] [Preadditive C] [
     (X : C) (hX : P X) : PropSplitK0 P :=
   QuotientAddGroup.mk (FreeAddCommGroup.of (propIsoClassOf X hX))
 
-/-! ### The eight headline theorem statements -/
+/-! ### The nine headline theorem statements -/
 
 /-- **Theorem A (one-sided split version, Remark 5.19).**
 Over any field `k` of arbitrary characteristic, let `(C, E)` be an essentially small,
@@ -793,7 +795,7 @@ Over any field `k`, let `Λ` be a split finite-dimensional `k`-algebra and `𝒳
 contravariantly finite resolving subcategory. If every indecomposable `Ext`-injective of `𝒳`
 has split endomorphism ring, then `𝒳` has an injective cogenerator, `# ind ℐ(𝒳) = |Λ|`, and
 `K₀(𝒳) ≅ ℤ^{|Λ|}`. -/
-def ExactCategoriesProjectiveInjectiveSplit : Prop :=
+def ResolvingCountingSplit : Prop :=
   ∀ (k : Type u) [Field k]
     (Λ : Type u) [Ring Λ] [Algebra k Λ] [Module.Finite k Λ]
     (𝒳 : ObjectProperty (RightMod Λ)),
@@ -814,7 +816,7 @@ def ExactCategoriesProjectiveInjectiveSplit : Prop :=
       Nonempty (SubcatExactK0 𝒳 ≃+ (Fin n → ℤ))
 
 /-- **Resolving subcategory counting (all algebraically closed fields, arbitrary characteristic).** -/
-def ExactCategoriesProjectiveInjectiveAlgClosed : Prop :=
+def ResolvingCountingAlgClosed : Prop :=
   ∀ (k : Type u) [Field k] [IsAlgClosed k]
     (Λ : Type u) [Ring Λ] [Algebra k Λ] [Module.Finite k Λ]
     (𝒳 : ObjectProperty (RightMod Λ)),

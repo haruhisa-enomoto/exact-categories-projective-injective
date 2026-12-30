@@ -32,11 +32,11 @@ and `Solution.lean` are original to this formalization (see
 
 | Directory / File | Files | Lines | Role |
 | --- | ---: | ---: | --- |
-| `ExactCategoriesProjectiveInjective/Statement.lean` | 1 | 937 | Independent Mathlib-only definitions and all 9 headline theorem statements |
+| `ExactCategoriesProjectiveInjective/Statement.lean` | 1 | 939 | Independent Mathlib-only definitions and all 9 headline theorem statements |
 | `ExactCategoriesProjectiveInjective/Bimodule/` | 10 | 20,194 | All-characteristic Bimodule Trace Theorem (Section 5 + positive-char Witt/cyclic-repetition engine) |
 | `ExactCategoriesProjectiveInjective/Modules/` | 2 | 3,656 | Radical, Loewy length, projective covers, `k`-duality `DΛ`, split `K₀^sp`, Krull–Schmidt counting |
 | `ExactCategoriesProjectiveInjective/Approximations/` | 4 | 5,126 | Approximation category `App(𝒳)`, lifting, radical criteria, exact functorial approximation (Section 3) |
-| `ExactCategoriesProjectiveInjective/Reduction/` | 2 | 4,914 | Endomorphism bimodule `B_F`, injective-valued functors, contractions, Theorem 5.14 (Section 4) |
+| `ExactCategoriesProjectiveInjective/Reduction/` | 2 | 4,915 | Endomorphism bimodule `B_F`, injective-valued functors, contractions, Theorem 5.14 (Section 4) |
 | `ExactCategoriesProjectiveInjective/Exact/` | 3 | 9,168 | Opposite exact structure, Morita embedding, Theorem 2.4 dualizing characterizations, Theorems A/B/C, Remark 5.19, and corollaries (Section 2 & synthesis) |
-| `ExactCategoriesProjectiveInjective/MainTheorems.lean`, `ExactCategoriesProjectiveInjective.lean`, `Challenge.lean`, `Solution.lean` | 4 | 1,149 | Root umbrella, main theorem re-exports, independent challenge, and solution |
-| **Total** | **26** | **45,144** | |
+| `ExactCategoriesProjectiveInjective/MainTheorems.lean`, `ExactCategoriesProjectiveInjective.lean`, `Challenge.lean`, `Solution.lean` | 4 | 1,151 | Root umbrella, main theorem re-exports, independent challenge, and solution |
+| **Total** | **26** | **45,149** | |
